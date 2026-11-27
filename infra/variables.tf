@@ -54,8 +54,8 @@ variable "robots" {
     extra_env          = optional(map(string), {})
   }))
   validation {
-    condition     = toset(keys(var.robots)) == toset(["query", "prefilter", "llm"])
-    error_message = "var.robots must have exactly the keys \"query\", \"prefilter\" and \"llm\"."
+    condition     = toset(keys(var.robots)) == toset(["query-match", "query-unmatch", "prefilter", "llm"])
+    error_message = "var.robots must have exactly the keys \"query-match\", \"query-unmatch\", \"prefilter\" and \"llm\"."
   }
 }
 
