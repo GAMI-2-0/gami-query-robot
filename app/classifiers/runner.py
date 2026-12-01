@@ -64,13 +64,11 @@ class ClassificationRunner(Runner, ABC):
 
     @property
     @abstractmethod
-    def parent_source(self) -> str:
-        ...
+    def parent_source(self) -> str: ...
 
     @property
     @abstractmethod
-    def self_source(self) -> str:
-        ...
+    def self_source(self) -> str: ...
 
     def _automation_query(self) -> RobotAutomationIn:
         """Trigger whenever an enhancement from the parent robot changes on a reference."""
@@ -116,11 +114,11 @@ class ClassificationRunner(Runner, ABC):
                 e.source == self.parent_source
                 and isinstance(e.content, AnnotationEnhancement)
                 and any(
-                (
-                    isinstance(annotation, BooleanAnnotation) and annotation.value == True  # noqa: E712
-                    for annotation in e.content.annotations
-                ),
-            )
+                    (
+                        isinstance(annotation, BooleanAnnotation) and annotation.value == True  # noqa: E712
+                        for annotation in e.content.annotations
+                    ),
+                )
             ),
             # Excluded or "tombstoned" annotations by parent runner
             "parent-excl": lambda e: (
@@ -130,11 +128,11 @@ class ClassificationRunner(Runner, ABC):
                     or (
                         isinstance(e.content, AnnotationEnhancement)
                         and any(
-                        (
-                            isinstance(annotation, BooleanAnnotation) and annotation.value == False  # noqa: E712
-                            for annotation in e.content.annotations
-                        ),
-                    )
+                            (
+                                isinstance(annotation, BooleanAnnotation) and annotation.value == False  # noqa: E712
+                                for annotation in e.content.annotations
+                            ),
+                        )
                     )
                 )
             ),
@@ -152,10 +150,9 @@ class ClassificationRunner(Runner, ABC):
 
         # First loop handles all cases that don't need classification
         for reference in references:
-
             try:
                 existing_enhancements = gather_dict(find_enhancements(reference, self.enhancement_filter, check_reference_id=True, skip_superseded=True))
-                parent_has_include = (len(existing_enhancements.get("parent-incl", [])) == 1)
+                parent_has_include = len(existing_enhancements.get("parent-incl", [])) == 1
                 parent_has_exclude = len(existing_enhancements.get("parent-excl", [])) == 1
                 self_has_anno = len(existing_enhancements.get("self-anno", [])) == 1
                 self_has_tomb = len(existing_enhancements.get("self-tomb", [])) == 1

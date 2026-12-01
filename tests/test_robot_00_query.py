@@ -100,9 +100,9 @@ def test_automation_query_unmatch(
     must_not = query["bool"]["must_not"]
     # Loop-breaker: only fires when an abstract actually changed
     assert must[0]["nested"]["query"]["term"]["changeset.enhancements.content.enhancement_type"] == "abstract"
-    # Document currently carries this robot's annotation
-    assert must[1] == {"term": {"enhancements.source": runner.settings.robot_name_query}}
-    assert must[2] == {"term": {"enhancements.content.annotations.label": runner.settings.annotation_label_query}}
+    # Document currently carries this robot's annotation, matched against reference.enhancements
+    assert must[1]["nested"]["source"]["term"]["reference.enhancements.source"] == runner.settings.robot_name_query
+    assert must[1]["nested"]["label"]["term"]["reference.enhancements.content.annotations.label"] == runner.settings.annotation_label_query
     # The updated abstract no longer matches the search query
     assert must_not[0]["simple_query_string"]["query"] == DEFAULT_QUERY_TEXT
     assert must_not[0]["simple_query_string"]["fields"] == ["changeset.enhancements.content.text"]
