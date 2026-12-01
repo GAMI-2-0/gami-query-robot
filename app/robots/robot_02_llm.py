@@ -68,7 +68,7 @@ class EnhancementRunner(ClassificationRunner):
                         # This leans on the repository's lease mechanism to retry a few times
                         self.loop_logger.error(f"Abandoning batch for redelivery: {outcome!r}")
                         span.set_status(trace.StatusCode.ERROR, f"abandoned for redelivery: {outcome!r}")
-                        raise RuntimeError("Encountered permanent error in LLM classifier.")
+                        raise RuntimeError("Encountered transient error in LLM classifier.")
 
                     # Report back "normal" errors
                     results.fail(reference_id=reference_id, reason=f"{type(outcome).__name__}: {outcome}")
