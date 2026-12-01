@@ -26,7 +26,7 @@ class EnhancementRunner(ClassificationRunner):
                 span.set_attribute("app.reference.count", len(batch))
 
                 try:
-                    texts = [cast("str", self._enhancements_to_text(enhancements)) for _reference_id, enhancements in needs_classification]
+                    texts = [cast("str", self._enhancements_to_text(enhancements)) for _reference_id, enhancements in batch]
                     y_pred = self.classifier.predict_proba(texts)
                     span.set_attribute("app.prefilter.included", int((y_pred > self.classifier.threshold_).sum()))
 
