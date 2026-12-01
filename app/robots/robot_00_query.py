@@ -77,8 +77,13 @@ class EnhancementRunner(Runner):
                         }
                     },
                     # Document currently has this robot's annotation
-                    {"term": {"enhancements.source": self.settings.robot_name_query}},
-                    {"term": {"enhancements.content.annotations.label": self.settings.annotation_label_query}},
+                    {
+                        "nested": {
+                            "source": {"term": {"reference.enhancements.source": self.settings.robot_name_query}},
+                            "label": {"term": {"reference.enhancements.content.annotations.label": self.settings.annotation_label_query}},
+                        }
+                    }
+
                 ],
                 "must_not": [
                     # The updated abstract no longer matches the search query
@@ -108,27 +113,27 @@ class EnhancementRunner(Runner):
                 e.source == self.settings.robot_name_query
                 and isinstance(e.content, AnnotationEnhancement)
                 and any(
-                    (
-                        isinstance(annotation, BooleanAnnotation)
-                        and annotation.scheme == self.settings.annotation_scheme_query
-                        and annotation.label == self.settings.annotation_label_query
-                        and annotation.value == True  # noqa: E712
-                        for annotation in e.content.annotations
-                    ),
-                )
+                (
+                    isinstance(annotation, BooleanAnnotation)
+                    and annotation.scheme == self.settings.annotation_scheme_query
+                    and annotation.label == self.settings.annotation_label_query
+                    and annotation.value == True  # noqa: E712
+                    for annotation in e.content.annotations
+                ),
+            )
             ),
             "excl": lambda e: (
                 e.source == self.settings.robot_name_query
                 and isinstance(e.content, AnnotationEnhancement)
                 and any(
-                    (
-                        isinstance(annotation, BooleanAnnotation)
-                        and annotation.scheme == self.settings.annotation_scheme_query
-                        and annotation.label == self.settings.annotation_label_query
-                        and annotation.value == False  # noqa: E712
-                        for annotation in e.content.annotations
-                    ),
-                )
+                (
+                    isinstance(annotation, BooleanAnnotation)
+                    and annotation.scheme == self.settings.annotation_scheme_query
+                    and annotation.label == self.settings.annotation_label_query
+                    and annotation.value == False  # noqa: E712
+                    for annotation in e.content.annotations
+                ),
+            )
             ),
             # "ta": lambda e: isinstance(e.content, AbstractContentEnhancement) or isinstance(e.content, BibliographicMetadataEnhancement),
             # "title": lambda e: isinstance(e.content, BibliographicMetadataEnhancement) and e.content.title is not None,
