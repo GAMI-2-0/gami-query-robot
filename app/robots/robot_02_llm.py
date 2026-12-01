@@ -77,6 +77,6 @@ class EnhancementRunner(ClassificationRunner):
                 # Submit annotations
                 results.enhance(
                     reference_id=reference_id,
-                    content=AnnotationEnhancement(annotations=outcomes),
+                    content=AnnotationEnhancement(annotations=outcome),
                     **self._enhancement_context(enhancements),  # type: ignore[arg-type]
                 )
