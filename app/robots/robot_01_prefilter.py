@@ -19,6 +19,10 @@ class EnhancementRunner(ClassificationRunner):
     def self_source(self) -> str:
         return self.settings.robot_name_prefilter
 
+    @property
+    def max_failure_rate(self) -> float | None:
+        return self.settings.max_failure_rate_prefilter
+
     async def _handle_classification(self, results: ResultHandler, needs_classification: list[tuple[UUID, dict[str, list[Enhancement]]]]) -> None:
         for index, batch in enumerate(batched(needs_classification, self.settings.batch_size_prefilter, strict=False)):
             with self.tracer.start_as_current_span("prefilter.predict") as span:

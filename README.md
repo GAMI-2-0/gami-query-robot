@@ -76,7 +76,8 @@ endpoint come from `OTEL_CONFIG`, a JSON blob (see `.configs/.env.example.shared
 `honeycomb_api_key` and `honeycomb_trace_endpoint` variables and injects it as a Container App secret.
 
 Each robot reports to its own Honeycomb dataset, named `destiny-<task>-robot-<env>` — so
-`destiny-query-robot-staging`, `destiny-prefilter-robot-staging` and `destiny-llm-robot-staging`.
+`destiny-query-match-robot-staging`, `destiny-query-unmatch-robot-staging`, `destiny-prefilter-robot-staging` and
+`destiny-llm-robot-staging`.
 
 One iteration of a robot's loop is one trace, rooted at a `robot.loop` span:
 

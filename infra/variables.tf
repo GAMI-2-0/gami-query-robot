@@ -42,7 +42,7 @@ variable "project" {
 
 # Robots
 variable "robots" {
-  description = "One container app per entry. The key is the `robot` CLI subcommand the container runs."
+  description = "One container app per entry. local.robot_tasks maps each key to the `robot` CLI subcommand the container runs."
   type = map(object({
     robot_id         = string
     memory           = optional(string, "1Gi")
@@ -54,8 +54,8 @@ variable "robots" {
     extra_env          = optional(map(string), {})
   }))
   validation {
-    condition     = toset(keys(var.robots)) == toset(["query", "prefilter", "llm"])
-    error_message = "var.robots must have exactly the keys \"query\", \"prefilter\" and \"llm\"."
+    condition     = toset(keys(var.robots)) == toset(["query", "unmatch", "prefilter", "llm"])
+    error_message = "var.robots must have exactly the keys \"query\", \"unmatch\", \"prefilter\" and \"llm\"."
   }
 }
 

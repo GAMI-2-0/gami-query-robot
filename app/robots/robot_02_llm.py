@@ -36,6 +36,10 @@ class EnhancementRunner(ClassificationRunner):
     def self_source(self) -> str:
         return self.settings.robot_name_llm
 
+    @property
+    def max_failure_rate(self) -> float | None:
+        return self.settings.max_failure_rate_llm
+
     async def _annotate_reference(self, text: str) -> list[BooleanAnnotation]:
         """Run every prompt over one reference, stopping at the first exclusion."""
         annotations = []

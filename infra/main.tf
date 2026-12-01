@@ -111,7 +111,7 @@ resource "azurerm_container_app" "robot" {
       memory = each.value.memory
       # Container Apps requires cpu, but couples it to memory.
       cpu     = tonumber(trimsuffix(each.value.memory, "Gi")) / 2
-      command = ["robot", each.key]
+      command = ["robot", local.robot_tasks[each.key]]
 
       dynamic "env" {
         for_each = merge(

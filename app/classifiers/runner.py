@@ -70,6 +70,10 @@ class ClassificationRunner(Runner, ABC):
     @abstractmethod
     def self_source(self) -> str: ...
 
+    @property
+    @abstractmethod
+    def max_failure_rate(self) -> float | None: ...
+
     def _automation_query(self) -> RobotAutomationIn:
         """Trigger whenever an enhancement from the parent robot changes on a reference."""
         return RobotAutomationIn(
@@ -275,7 +279,7 @@ class ClassificationRunner(Runner, ABC):
             robot_name=self.self_source,
             robot_version=self.settings.robot_version,
             enhancement_visibility=self.settings.enhancement_visibility,
-            max_batch_failure_rate=self.settings.max_failure_rate_prefilter,
+            max_batch_failure_rate=self.max_failure_rate,
             n_total=len(references),
             check_unique_reference_id=True,
             logger=self.loop_logger.getChild("results"),
