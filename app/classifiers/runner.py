@@ -170,9 +170,6 @@ class ClassificationRunner(Runner, ABC):
                     results.retract(
                         reference_id=reference.id,
                         supersedes=cast("UUID", existing_enhancements["self-anno"][0].id),
-                        derived_from=[
-                            parent_enhancement.id for parent_enhancement in existing_enhancements["parent-excl"] if parent_enhancement.id is not None
-                        ],
                         reason="Continued upstream exclusion",
                     )
 
@@ -191,9 +188,6 @@ class ClassificationRunner(Runner, ABC):
                     results.retract(
                         reference_id=reference.id,
                         supersedes=cast("UUID", existing_enhancements["self-anno"][0].id),
-                        derived_from=[
-                            parent_enhancement.id for parent_enhancement in existing_enhancements["parent-excl"] if parent_enhancement.id is not None
-                        ],
                         reason="Missing title or abstract",
                     )
 
@@ -240,7 +234,7 @@ class ClassificationRunner(Runner, ABC):
     def _enhancement_context(cls, enhancements: dict[str, list[Enhancement]]) -> dict[str, list[UUID] | UUID | None]:
         return {
             "derived_from": [
-                cast("UUID", enhancements["parent-incl"][0].id),
+                # cast("UUID", enhancements["parent-incl"][0].id),  # we only include what the decision was based on, not what prompted it
                 cast("UUID", enhancements["title"][-1].id),
                 cast("UUID", enhancements["abstract"][-1].id),
             ],
