@@ -42,7 +42,7 @@ variable "project" {
 
 # Robots
 variable "robots" {
-  description = "One container app per entry. local.robot_tasks maps each key to the `robot` CLI subcommand the container runs."
+  description = "One container app per entry. See local.robot_tasks for the command each runs."
   type = map(object({
     robot_id         = string
     memory           = optional(string, "1Gi")
@@ -103,7 +103,7 @@ variable "llm_azure_api_key" {
 
 # Prefilter model
 variable "model_blob_url" {
-  description = "Full URL of the serialised prefilter model blob, which the deploy workflow bakes into the image. The Actions service principal needs the Storage Blob Data Reader role on it."
+  description = "URL of the prefilter model .tar.gz, baked into the image on deploy. The Actions service principal needs Storage Blob Data Reader on it."
   type        = string
 }
 

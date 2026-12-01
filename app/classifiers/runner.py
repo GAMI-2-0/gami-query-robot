@@ -15,7 +15,6 @@ from destiny_sdk.enhancements import (
 from destiny_sdk.references import Reference
 from destiny_sdk.robots import RobotAutomationIn
 
-from app.classifiers import load_classifier
 from app.util.enhancements import ResultHandler, find_enhancements
 from app.util.runner import Runner
 from app.util.util import gather_dict
@@ -57,10 +56,6 @@ class ClassificationRunner(Runner, ABC):
 
     Produces per-reference error on multiple parent annotation chains with this scheme/label combination.
     """
-
-    def __init__(self, name: str) -> None:
-        super().__init__(name=name)
-        self.classifier = load_classifier(path=self.settings.model_prefilter)
 
     @property
     @abstractmethod

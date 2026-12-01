@@ -5,7 +5,7 @@ locals {
   name            = "${var.app_name}-${var.environment}"
   robot_app_names = { for k in keys(var.robots) : k => "destiny-${k}-robot-${local.shortname}-app" }
 
-  # Keys are kept short to fit the container app name limit, so they don't always match the `robot` CLI task.
+  # Keys are short to fit the 32-character app name limit, so map them to the `robot` CLI task.
   robot_tasks = {
     query     = "query-match"
     unmatch   = "query-unmatch"

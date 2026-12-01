@@ -40,7 +40,7 @@ version = "0.1.0"
 
 [project.optional-dependencies]
 transformer = [
-    "datasets~=5.0.0",
+    "torch~=2.15.0",
     "transformers[torch]~=5.14.1",
 ]
 
@@ -133,6 +133,15 @@ overrides."tool.coverage.paths.source".inline_arrays = false
 exclude-newer = "P5D"
 exclude-newer-package = {destiny-sdk = false}
 package = true
+
+# CPU-only torch. The default Linux build bundles several GB of CUDA.
+[tool.uv.sources]
+torch = [{index = "pytorch-cpu"}]
+
+[[tool.uv.index]]
+explicit = true
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
 
 [tool.pyrefly]
 project-includes = ["app"]

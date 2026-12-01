@@ -6,11 +6,16 @@ from uuid import UUID
 
 from destiny_sdk.enhancements import AnnotationEnhancement, BooleanAnnotation, Enhancement
 
+from app.classifiers import load_classifier
 from app.classifiers.runner import ClassificationRunner
 from app.util.enhancements import ResultHandler
 
 
 class EnhancementRunner(ClassificationRunner):
+    def __init__(self, name: str) -> None:
+        super().__init__(name=name)
+        self.classifier = load_classifier(path=self.settings.model_prefilter)
+
     @property
     def parent_source(self) -> str:
         return self.settings.robot_name_query

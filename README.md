@@ -30,7 +30,8 @@ files: one shared and one per robot that is loaded into the environment variable
 .env.secret.shared
 
 # Set individual robot IDs, etc; see .env.example.robot
-.env.secret.robot-query
+.env.secret.robot-query-match
+.env.secret.robot-query-unmatch
 .env.secret.robot-prefilter
 .env.secret.robot-llm
 ```
@@ -44,30 +45,39 @@ First, [register the robots](https://destiny-evidence.github.io/destiny-reposito
 cp .configs/.env.example.shared .env.secret.shared
 
 # Place the secrets and IDs in the correct config files
-cp .configs/.env.example.robot .env.secret.robot-query
+cp .configs/.env.example.robot .env.secret.robot-query-match
+cp .configs/.env.example.robot .env.secret.robot-query-unmatch
 cp .configs/.env.example.robot .env.secret.robot-prefilter
 cp .configs/.env.example.robot .env.secret.robot-llm
 
 # Run the robots
-uv run --env-file .env.secret.shared --env-file .env.secret.robot-query robot query
-uv run --env-file .env.secret.shared --env-file .env.secret.robot-prefilter robot prefilter
+uv run --env-file .env.secret.shared --env-file .env.secret.robot-query-match robot query-match
+uv run --env-file .env.secret.shared --env-file .env.secret.robot-query-unmatch robot query-unmatch
+uv run --extra transformer --env-file .env.secret.shared --env-file .env.secret.robot-prefilter robot prefilter
 uv run --env-file .env.secret.shared --env-file .env.secret.robot-llm robot llm
 ```
 
 ### Prefilter model
 
-The serialised sklearn model (`.configs/models/high-recall-svm.sklearn`) is not committed. The deploy workflow
-downloads it from Azure blob storage into the build context before `docker build`, so it is baked into the image at
-the path given by `MODEL_PREFILTER`. This needs:
+`MODEL_PREFILTER` can be a `.sklearn` file or a Hugging Face model directory (needs the `transformer` extra). The
+directory needs a `model_info.json` that sets `threshold`.
 
-- the `model_blob_url` Terraform variable, holding the full blob URL
+The deployed prefilter is a Hugging Face model. It is not in git: the deploy workflow downloads it from Azure blob
+storage as a `.tar.gz` and bakes it into the image. Create the archive with the files at its root:
+
+```bash
+tar -czf prefilter-model.tar.gz -C path/to/weights .
+```
+
+Deploying needs:
+
+- the `model_blob_url` Terraform variable, holding the full URL of the archive
   (`https://<account>.blob.core.windows.net/<container>/<blob>`). Terraform publishes it as the `MODEL_BLOB_URL`
   GitHub environment variable alongside the other `vars.*` the workflow uses — see `infra/github.tf`;
 - the `Storage Blob Data Reader` role on that container (or account) for the GitHub Actions service principal, which
   authenticates via OIDC. The storage account is outside this stack, so this role is granted manually.
 
-For local runs, put the file at `.configs/models/high-recall-svm.sklearn` yourself, or point `MODEL_PREFILTER`
-elsewhere.
+For local runs, point `MODEL_PREFILTER` at your model.
 
 ## Observability
 
