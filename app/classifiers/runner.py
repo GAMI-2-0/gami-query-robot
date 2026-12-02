@@ -16,7 +16,7 @@ from destiny_sdk.references import Reference
 from destiny_sdk.robots import RobotAutomationIn
 
 from app.classifiers import load_classifier
-from app.util.enhancements import ResultHandler, find_enhancements
+from app.util.enhancements import FailureRateThresholdExceededError, ResultHandler, find_enhancements
 from app.util.runner import Runner
 from app.util.util import gather_dict
 
@@ -211,9 +211,9 @@ class ClassificationRunner(Runner, ABC):
                 else:
                     results.fail(reference_id=reference.id, reason="Undefined constellation of prior enhancements!")
 
-            # except FailureRateThresholdExceededError:
-            #     # Exceeded max failure rate, stop right away!
-            #     raise
+            except FailureRateThresholdExceededError:
+                # Exceeded max failure rate, stop right away!
+                raise
             except Exception as e:  # noqa: BLE001
                 results.fail(reference_id=reference.id, reason=f"Failed to process reference: {e}")
         return needs_classification
