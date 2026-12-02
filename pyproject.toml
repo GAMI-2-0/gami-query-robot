@@ -36,7 +36,7 @@ description = "Robot for classifying the relevance for climate and health (DESTi
 name = "impact-case-1-robot-inclusion"
 readme = "README.md"
 requires-python = ">=3.14"
-version = "0.1.0"
+version = "0.2.0"
 
 [project.optional-dependencies]
 transformer = [

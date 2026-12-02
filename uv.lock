@@ -829,7 +829,7 @@ wheels = [
 
 [[package]]
 name = "impact-case-1-robot-inclusion"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "destiny-sdk" },

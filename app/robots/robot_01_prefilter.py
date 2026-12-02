@@ -56,5 +56,5 @@ class EnhancementRunner(ClassificationRunner):
                             **self._enhancement_context(enhancements),  # type: ignore[arg-type]
                         )
                 except Exception as e:  # noqa: BLE001
-                    for reference_id, _enhancements in needs_classification:
+                    for reference_id, _enhancements in batch:
                         results.fail(reference_id=reference_id, reason=f"Failed to classify: {e}")

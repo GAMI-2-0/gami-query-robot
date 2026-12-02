@@ -217,6 +217,11 @@ class Settings(BaseSettings):
     robot_name_prefilter: str = "Climate and health (IC1) pre-filter robot"
     robot_name_llm: str = "Climate and health (IC1) LLM 3-level inclusion robot"
 
+    supersede_existing_llm: bool = Field(
+        default=False,
+        description="If false, the LLM robot skips references that already have a live LLM annotation instead of prompting again.",
+    )
+
     max_failure_rate_query: float | None = Field(
         default=None,
         gt=0.0,
