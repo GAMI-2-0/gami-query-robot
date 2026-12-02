@@ -151,24 +151,21 @@ class ClassificationRunner(Runner, ABC):
         for reference in references:
             try:
                 existing_enhancements = gather_dict(find_enhancements(reference, self.enhancement_filter, check_reference_id=True, skip_superseded=True))
+                parent_has_include = len(existing_enhancements.get("parent-incl", [])) == 1
+                parent_has_exclude = len(existing_enhancements.get("parent-excl", [])) == 1
+                self_has_anno = len(existing_enhancements.get("self-anno", [])) == 1
+                self_has_tomb = len(existing_enhancements.get("self-tomb", [])) == 1
+                abstract_is_valid = self._enhancements_to_text(existing_enhancements) is not None
 
                 # 5) Latest parent annotation is False and existing self is True       -> Supersede with Tombstone
-                # 9) Latest parent annotation is Tombstone and existing self is True   -> Supersede with Tombstone
                 # 6) Latest parent annotation is False and existing self is False      -> Supersede with Tombstone
+                # 9) Latest parent annotation is Tombstone and existing self is True   -> Supersede with Tombstone
                 # 10) Latest parent annotation is Tombstone and existing self is False -> Supersede with Tombstone
-                if (
-                    not existing_enhancements.get("parent-incl")
-                    and len(existing_enhancements.get("parent-excl", [])) == 1
-                    and len(existing_enhancements.get("self-anno", [])) == 1
-                    and not existing_enhancements.get("self-tomb")
-                    # existing_enhancements.get("abstract") not relevant
-                ):
+                # existing_enhancements.get("abstract") not relevant
+                if not parent_has_include and parent_has_exclude and self_has_anno and not self_has_tomb:
                     results.retract(
                         reference_id=reference.id,
                         supersedes=cast("UUID", existing_enhancements["self-anno"][0].id),
-                        derived_from=[
-                            parent_enhancement.id for parent_enhancement in existing_enhancements["parent-excl"] if parent_enhancement.id is not None
-                        ],
                         reason="Continued upstream exclusion",
                     )
 
@@ -176,44 +173,24 @@ class ClassificationRunner(Runner, ABC):
                 # 8) Latest parent annotation is False and no existing self exists    -> Do nothing
                 # 11) Latest parent annotation is Tombstone and existing self is Tombstone -> Do nothing
                 # 12) Latest parent annotation is Tombstone and no existing self exists    -> Do nothing
-                elif (
-                    not existing_enhancements.get("parent-incl")
-                    and len(existing_enhancements.get("parent-excl", [])) == 1
-                    and len(existing_enhancements.get("self-anno", [])) == 1
-                    and not existing_enhancements.get("self-tomb")
-                    # existing_enhancements.get("abstract") not relevant
-                ):
+                # existing_enhancements.get("abstract") not relevant
+                elif not parent_has_include and parent_has_exclude and (not self_has_anno or self_has_tomb):
                     results.skip(reference_id=reference.id, reason=None)
 
                 #   Case: missing title or abstract
                 # 1.2) Latest parent annotation is True and existing self is True      -> Supersede with Tombstone
                 # 2.2) Latest parent annotation is True and existing self is False     -> Supersede with Tombstone
-                elif (
-                    len(existing_enhancements.get("parent-incl", [])) == 1
-                    and not existing_enhancements.get("parent-excl")
-                    and len(existing_enhancements.get("self-anno", [])) == 1
-                    and not existing_enhancements.get("self-tomb")
-                    and self._enhancements_to_text(existing_enhancements) is None  # title_abstract not valid
-                ):
+                elif parent_has_include and not parent_has_exclude and self_has_anno and not self_has_tomb and not abstract_is_valid:
                     results.retract(
                         reference_id=reference.id,
                         supersedes=cast("UUID", existing_enhancements["self-anno"][0].id),
-                        derived_from=[
-                            parent_enhancement.id for parent_enhancement in existing_enhancements["parent-excl"] if parent_enhancement.id is not None
-                        ],
                         reason="Missing title or abstract",
                     )
 
                 #   Case: missing title or abstract
                 # 3.2) Latest parent annotation is True and existing self is Tombstone -> do nothing
                 # 4.2) Latest parent annotation is True and no existing self exists    -> do nothing
-                elif (
-                    len(existing_enhancements.get("parent-incl", [])) == 1
-                    and not existing_enhancements.get("parent-excl")
-                    and not existing_enhancements.get("self-anno")
-                    and len(existing_enhancements.get("self-tomb", [])) == 1
-                    and self._enhancements_to_text(existing_enhancements) is None  # title_abstract not valid
-                ):
+                elif parent_has_include and not parent_has_exclude and (not self_has_anno or self_has_tomb) and not abstract_is_valid:
                     results.skip(reference_id=reference.id, reason=None)
 
                 #  Case: has title AND abstract
@@ -222,10 +199,10 @@ class ClassificationRunner(Runner, ABC):
                 # 3.1) Latest parent annotation is True and existing self is Tombstone -> Apply classifier -> true: supersede with label, false: do nothing
                 # 4.1) Latest parent annotation is True and no existing self exists    -> Apply classifier -> true: create enhancement, false: do nothing
                 elif (
-                    len(existing_enhancements.get("parent-incl", [])) == 1
-                    and not existing_enhancements.get("parent-excl")
+                    parent_has_include
+                    and not parent_has_exclude
+                    and abstract_is_valid
                     and len(existing_enhancements.get("self", [])) < 2  # has one or none self annotation (tombstone or annotation)
-                    and self._enhancements_to_text(existing_enhancements) is not None  # has valid title_abstract
                 ):
                     needs_classification.append((reference.id, existing_enhancements))
 
@@ -233,6 +210,9 @@ class ClassificationRunner(Runner, ABC):
                 else:
                     results.fail(reference_id=reference.id, reason="Undefined constellation of prior enhancements!")
 
+            # except FailureRateThresholdExceededError:
+            #     # Exceeded max failure rate, stop right away!
+            #     raise
             except Exception as e:  # noqa: BLE001
                 results.fail(reference_id=reference.id, reason=f"Failed to process reference: {e}")
         return needs_classification
@@ -253,7 +233,7 @@ class ClassificationRunner(Runner, ABC):
     def _enhancement_context(cls, enhancements: dict[str, list[Enhancement]]) -> dict[str, list[UUID] | UUID | None]:
         return {
             "derived_from": [
-                cast("UUID", enhancements["parent-incl"][0].id),
+                # cast("UUID", enhancements["parent-incl"][0].id),  # we only include what the decision was based on, not what prompted it
                 cast("UUID", enhancements["title"][-1].id),
                 cast("UUID", enhancements["abstract"][-1].id),
             ],

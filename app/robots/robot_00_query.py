@@ -77,8 +77,12 @@ class EnhancementRunner(Runner):
                         }
                     },
                     # Document currently has this robot's annotation
-                    {"term": {"enhancements.source": self.settings.robot_name_query}},
-                    {"term": {"enhancements.content.annotations.label": self.settings.annotation_label_query}},
+                    {
+                        "nested": {
+                            "source": {"term": {"reference.enhancements.source": self.settings.robot_name_query}},
+                            "label": {"term": {"reference.enhancements.content.annotations.label": self.settings.annotation_label_query}},
+                        }
+                    },
                 ],
                 "must_not": [
                     # The updated abstract no longer matches the search query

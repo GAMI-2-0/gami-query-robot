@@ -100,9 +100,9 @@ def test_automation_query_unmatch(
     must_not = query["bool"]["must_not"]
     # Loop-breaker: only fires when an abstract actually changed
     assert must[0]["nested"]["query"]["term"]["changeset.enhancements.content.enhancement_type"] == "abstract"
-    # Document currently carries this robot's annotation
-    assert must[1] == {"term": {"enhancements.source": runner.settings.robot_name_query}}
-    assert must[2] == {"term": {"enhancements.content.annotations.label": runner.settings.annotation_label_query}}
+    # Document currently carries this robot's annotation, matched against reference.enhancements
+    assert must[1]["nested"]["source"]["term"]["reference.enhancements.source"] == runner.settings.robot_name_query
+    assert must[1]["nested"]["label"]["term"]["reference.enhancements.content.annotations.label"] == runner.settings.annotation_label_query
     # The updated abstract no longer matches the search query
     assert must_not[0]["simple_query_string"]["query"] == DEFAULT_QUERY_TEXT
     assert must_not[0]["simple_query_string"]["fields"] == ["changeset.enhancements.content.text"]
@@ -286,7 +286,7 @@ def test_live_annotation_that_supersedes_is_still_the_chain(
     assert enhancement.supersedes == live.id
 
 
-def test_superseded_annotation_in_payload_is_inconsistent_data(
+def test_superseded_annotation_in_payload_is_skipped(
     fake_runner_dependencies: FakeRepository,
     make_settings: MakeSettings,
     install_settings: InstallSettings,
@@ -294,10 +294,10 @@ def test_superseded_annotation_in_payload_is_inconsistent_data(
     make_annotation: MakeAnnotation,
 ) -> None:
     """
-    The robot runs `find_enhancements(skip_superseded=True)`, i.e. it trusts ODS to send live records only.
+    The robot runs `find_enhancements(skip_superseded=True)`, so superseded records are filtered out.
 
-    If a batch nevertheless contains both a superseded and its live successor, that reads as two
-    chains and is reported as an error rather than silently superseding one of them.
+    If a batch nevertheless contains both a superseded and its live successor, the superseded one is
+    ignored and the live successor remains the single chain the robot supersedes.
     """
     runner = _make_runner(make_settings, install_settings, EnhancementRunnerMode.match)
     reference = make_reference()
@@ -309,9 +309,9 @@ def test_superseded_annotation_in_payload_is_inconsistent_data(
     _did_work, submissions = _run_loop(runner, fake_runner_dependencies)
 
     assert len(submissions) == 1
-    (error,) = submissions
-    assert isinstance(error, LinkedRobotError)
-    assert "more than one" in error.message
+    (enhancement,) = submissions
+    assert isinstance(enhancement, Enhancement)
+    assert enhancement.supersedes == live.id
 
 
 def test_enhancements_from_other_sources_are_ignored(

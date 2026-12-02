@@ -57,9 +57,9 @@ def find_enhancements(
     # Build list of superseded enhancements
     superseded_ids: set[UUID]
     if skip_superseded:
-        superseded_ids = set()
-    else:
         superseded_ids = {enhancement.supersedes for enhancement in (reference.enhancements or []) if enhancement.supersedes is not None}
+    else:
+        superseded_ids = set()
 
     for enhancement in reference.enhancements:
         # Skip superseded enhancement
