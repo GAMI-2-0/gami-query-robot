@@ -51,6 +51,14 @@ class EnhancementRunner(ClassificationRunner):
             annotations.append(annotation)
             if not annotation.value:
                 break
+
+        if self.settings.set_unseen_false:
+            # Downstream robots match on the last label, so mark the prompts we skipped as excluded too.
+            excluded_by = annotations[-1].label
+            annotations.extend(
+                BooleanAnnotation(scheme=self.settings.annotation_scheme_incl, label=label, value=False, data={"skipped": f"excluded by {excluded_by}"})
+                for label in list(self.prompts)[len(annotations) :]
+            )
         return annotations
 
     async def _handle_classification(self, results: ResultHandler, needs_classification: list[tuple[UUID, dict[str, list[Enhancement]]]]) -> None:

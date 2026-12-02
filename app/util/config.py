@@ -188,7 +188,7 @@ class Settings(BaseSettings):
     enhancement_visibility: Visibility = Field(default=Visibility.PUBLIC, description="Visibility level for Enhancements")
     set_unseen_false: bool = Field(
         default=True,
-        description="If true, set BooleanAnnotation(value=False) for references that are not classified because of missing abstracts or chained prompts.",
+        description="If true, the LLM robot writes BooleanAnnotation(value=False) for prompts skipped after an earlier prompt excluded the reference.",
     )
     annotation_scheme_query: str = Field(default="search", description="Defines the value to use for BooleanAnnotation.scheme for search queries")
     annotation_scheme_incl: str = Field(

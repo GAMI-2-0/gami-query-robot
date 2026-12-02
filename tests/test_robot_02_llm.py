@@ -1,6 +1,7 @@
 """Tests for the LLM robot (`app.robots.robot_02_llm`)."""
 
 import asyncio
+from collections import OrderedDict
 from uuid import uuid4
 
 import pytest
@@ -10,6 +11,16 @@ from destiny_sdk.visibility import Visibility
 
 from app.robots.robot_02_llm import EnhancementRunner
 from tests.conftest import FakeRepository, InstallSettings, MakeAbstract, MakeAnnotation, MakeReference, MakeSettings
+
+
+def _make_runner(
+    monkeypatch: pytest.MonkeyPatch, make_settings: MakeSettings, install_settings: InstallSettings, **settings_overrides: object
+) -> EnhancementRunner:
+    install_settings(make_settings(**settings_overrides))
+    # Tests fake the prompts, so skip loading prompt files.
+    monkeypatch.setattr("app.robots.robot_02_llm.PromptConfig.from_file", lambda _path: None)
+    monkeypatch.setattr("app.robots.robot_02_llm.LLMClassifier", lambda **_kwargs: None)
+    return EnhancementRunner(name="llm")
 
 
 def _classifiable_reference(make_reference: MakeReference, make_annotation: MakeAnnotation, make_abstract: MakeAbstract, prefilter_source: str) -> Reference:
@@ -42,11 +53,8 @@ def test_existing_llm_annotation_is_only_reprompted_when_superseding(
     supersede_existing_llm: bool,
     expect_reprompt: bool,
 ) -> None:
-    settings = install_settings(make_settings(supersede_existing_llm=supersede_existing_llm))
-    # Prompting is faked below, so skip loading prompt files.
-    monkeypatch.setattr("app.robots.robot_02_llm.PromptConfig.from_file", lambda _path: None)
-    monkeypatch.setattr("app.robots.robot_02_llm.LLMClassifier", lambda **_kwargs: None)
-    runner = EnhancementRunner(name="llm")
+    runner = _make_runner(monkeypatch, make_settings, install_settings, supersede_existing_llm=supersede_existing_llm)
+    settings = runner.settings
 
     annotated = _classifiable_reference(make_reference, make_annotation, make_abstract, settings.robot_name_prefilter)
     existing = make_annotation(annotated.id, source=settings.robot_name_llm, scheme="domain-inclusion", label="destiny-high-recall", value=False)
@@ -72,3 +80,39 @@ def test_existing_llm_annotation_is_only_reprompted_when_superseding(
         assert submitted[annotated.id].supersedes == existing.id
     else:
         assert annotated.id not in submitted
+
+
+class _FakePrompt:
+    def __init__(self, label: str, value: bool, called: list[str]) -> None:
+        self.label = label
+        self.value = value
+        self.called = called
+
+    async def annotate(self, text: str) -> BooleanAnnotation:
+        self.called.append(self.label)
+        return BooleanAnnotation(scheme="domain-inclusion", label=self.label, value=self.value, data={"reasoning": "fake"})
+
+
+@pytest.mark.usefixtures("fake_runner_dependencies")
+@pytest.mark.parametrize("set_unseen_false", [True, False])
+def test_cascade_stops_at_first_exclusion_and_marks_skipped_prompts(
+    make_settings: MakeSettings,
+    install_settings: InstallSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    set_unseen_false: bool,
+) -> None:
+    runner = _make_runner(monkeypatch, make_settings, install_settings, set_unseen_false=set_unseen_false)
+    called: list[str] = []
+    runner.prompts = OrderedDict(
+        (label, _FakePrompt(label, value, called))
+        for label, value in [("destiny-high-recall", True), ("destiny-balanced", False), ("destiny-high-precision", True)]
+    )
+
+    annotations = asyncio.run(runner._annotate_reference("text"))  # noqa: SLF001
+
+    assert called == ["destiny-high-recall", "destiny-balanced"]
+    if set_unseen_false:
+        assert [(a.label, a.value) for a in annotations] == [("destiny-high-recall", True), ("destiny-balanced", False), ("destiny-high-precision", False)]
+        assert annotations[-1].data == {"skipped": "excluded by destiny-balanced"}
+    else:
+        assert [a.label for a in annotations] == ["destiny-high-recall", "destiny-balanced"]
