@@ -5,7 +5,7 @@ from collections import OrderedDict
 from uuid import uuid4
 
 import pytest
-from destiny_sdk.enhancements import BibliographicMetadataEnhancement, BooleanAnnotation, Enhancement
+from destiny_sdk.enhancements import BibliographicMetadataEnhancement, BooleanAnnotation, Enhancement, TombstoneEnhancement
 from destiny_sdk.references import Reference
 from destiny_sdk.visibility import Visibility
 
@@ -116,3 +116,32 @@ def test_cascade_stops_at_first_exclusion_and_marks_skipped_prompts(
         assert annotations[-1].data == {"skipped": "excluded by destiny-balanced"}
     else:
         assert [a.label for a in annotations] == ["destiny-high-recall", "destiny-balanced"]
+
+
+@pytest.mark.parametrize("has_llm_annotation", [True, False])
+def test_withdrawn_prefilter_chain_retracts_llm_annotation(
+    fake_runner_dependencies: FakeRepository,
+    make_settings: MakeSettings,
+    install_settings: InstallSettings,
+    make_reference: MakeReference,
+    make_annotation: MakeAnnotation,
+    make_abstract: MakeAbstract,
+    monkeypatch: pytest.MonkeyPatch,
+    has_llm_annotation: bool,
+) -> None:
+    """The repository hides tombstoned chains from robots, so a tombstoned prefilter annotation arrives as no prefilter annotation."""
+    runner = _make_runner(monkeypatch, make_settings, install_settings)
+    reference = make_reference()
+    existing = make_annotation(reference.id, source=runner.settings.robot_name_llm, scheme="domain-inclusion", label="destiny-high-precision")
+    reference.enhancements = [make_abstract(reference.id), *([existing] if has_llm_annotation else [])]
+    fake_runner_dependencies.queue_batch([reference])
+
+    asyncio.run(runner._loop_task())  # noqa: SLF001
+
+    if has_llm_annotation:
+        (tombstone,) = fake_runner_dependencies.submitted
+        assert isinstance(tombstone, Enhancement)
+        assert isinstance(tombstone.content, TombstoneEnhancement)
+        assert tombstone.supersedes == existing.id
+    else:
+        assert fake_runner_dependencies.submitted == []

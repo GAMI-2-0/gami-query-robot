@@ -53,6 +53,7 @@ class ClassificationRunner(Runner, ABC):
      12) Latest parent annotation is Tombstone and no existing self exists    -> Do nothing
 
     Cases 5–8 should have been a Tombstone upstream, so treating 9–12 the same way.
+    Robots never see tombstoned chains, so a Tombstone parent arrives as no parent at all, and a Tombstone self as no self.
 
     Produces per-reference error on multiple parent annotation chains with this scheme/label combination.
     """
@@ -151,8 +152,11 @@ class ClassificationRunner(Runner, ABC):
         for reference in references:
             try:
                 existing_enhancements = gather_dict(find_enhancements(reference, self.enhancement_filter, check_reference_id=True, skip_superseded=True))
-                parent_has_include = len(existing_enhancements.get("parent-incl", [])) == 1
-                parent_has_exclude = len(existing_enhancements.get("parent-excl", [])) == 1
+                parent_includes = existing_enhancements.get("parent-incl", [])
+                parent_excludes = existing_enhancements.get("parent-excl", [])
+                parent_has_include = len(parent_includes) == 1
+                # Robots never see tombstones, so a withdrawn parent chain looks absent.
+                parent_has_exclude = len(parent_excludes) == 1 or not (parent_includes or parent_excludes)
                 self_has_anno = len(existing_enhancements.get("self-anno", [])) == 1
                 self_has_tomb = len(existing_enhancements.get("self-tomb", [])) == 1
                 abstract_is_valid = self._enhancements_to_text(existing_enhancements) is not None
