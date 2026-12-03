@@ -6,6 +6,7 @@ from typing import cast
 from uuid import UUID
 
 from destiny_sdk.enhancements import AnnotationEnhancement, BooleanAnnotation, Enhancement
+from destiny_sdk.references import Reference
 from litellm.exceptions import BadRequestError
 from opentelemetry import trace
 
@@ -61,14 +62,17 @@ class EnhancementRunner(ClassificationRunner):
             )
         return annotations
 
-    async def _handle_classification(self, results: ResultHandler, needs_classification: list[tuple[UUID, dict[str, list[Enhancement]]]]) -> None:
-        if not self.settings.supersede_existing_llm:
-            # Temporary: the prompts haven't changed, so a live LLM annotation is still valid.
-            for reference_id, enhancements in needs_classification:
-                if enhancements.get("self-anno"):
-                    results.skip(reference_id=reference_id, reason="Existing LLM annotation")
-            needs_classification = [(reference_id, enhancements) for reference_id, enhancements in needs_classification if not enhancements.get("self-anno")]
+    def _handle_classification_free(self, results: ResultHandler, references: list[Reference]) -> list[tuple[UUID, dict[str, list[Enhancement]]]]:
+        needs_classification = super()._handle_classification_free(results=results, references=references)
+        if self.settings.supersede_existing_llm:
+            return needs_classification
+        # Temporary: the prompts haven't changed, so a live LLM annotation is still valid.
+        for reference_id, enhancements in needs_classification:
+            if enhancements.get("self-anno"):
+                results.skip(reference_id=reference_id, reason="Existing LLM annotation")
+        return [(reference_id, enhancements) for reference_id, enhancements in needs_classification if not enhancements.get("self-anno")]
 
+    async def _handle_classification(self, results: ResultHandler, needs_classification: list[tuple[UUID, dict[str, list[Enhancement]]]]) -> None:
         with self.tracer.start_as_current_span("llm.batch") as span:
             span.set_attribute("app.reference.count", len(needs_classification))
             texts = [cast("str", self._enhancements_to_text(enhancements)) for _reference_id, enhancements in needs_classification]
