@@ -1,73 +1,71 @@
-"""A list of transformer Classifiers and parameter spaces to validate."""
-
-from __future__ import annotations
+"""Hugging Face sequence classifier."""
 
 import json
 import logging
-import warnings
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from datasets import Dataset
+from .util import AbstractClassifier
+
+logger = logging.getLogger(__name__)
 
 
-class HuggingfaceClassifier:
-    def __init__(self, path: Path) -> None:
+class HuggingfaceClassifier(AbstractClassifier):
+    def __init__(self, path: Path | str, inference_batch_size: int = 16) -> None:
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-        from sklearn.exceptions import UndefinedMetricWarning  # noqa: PLC0415
-        from transformers import AutoModelForSequenceClassification, AutoTokenizer  # noqa: PLC0415
+        model_path = Path(path)
+        source = str(model_path.resolve())
+        super().__init__(path=model_path)
 
-        self.logger = logging.getLogger("classify.inout.transformer")
-        warnings.filterwarnings("ignore", category=UndefinedMetricWarning)
+        info_path = model_path / "model_info.json"
+        if not info_path.exists():
+            raise FileNotFoundError(f"Missing model_info.json in {source}")
 
-        source = str(path.resolve())
-        self.logger.info(f"Loading trained model from {source}")
-        with Path.open(path / "model_info.json") as fp:
+        with info_path.open("r", encoding="utf-8") as fp:
             self.info: dict[str, Any] = json.load(fp)
+
+        # Thresholds are tuned per model, so there is no safe default.
+        if self.info.get("threshold") is None:
+            raise ValueError(f"model_info.json in {source} has no `threshold`")
+
         self.model_name: str = self.info["model_name"]
-        self.model_max_length: int = self.info["model_max_length"]
-        self.threshold_: float = self.info["threshold_"]
-        self.classes_ = np.asarray(self.info.pop("classes_"))
-        self.model_ = AutoModelForSequenceClassification.from_pretrained(source)
-        self.tokenizer_ = AutoTokenizer.from_pretrained(self.model_name, model_max_length=self.model_max_length, cache_dir=path / "tokenizers")
+        self.model_max_length: int = int(self.info.get("model_max_length", 512))
+        self.classes_ = np.asarray(self.info.get("classes_", [0, 1]))
+        self.threshold_: float = float(self.info["threshold"])
+        self.positive_index = int(np.flatnonzero(self.classes_ == 1)[0])
+        self.inference_batch_size = inference_batch_size
 
-    def tokenize(self, texts: list[str], labels: np.ndarray | None) -> Dataset:
-        from datasets import Dataset  # noqa: PLC0415
-        from torch import long, tensor  # noqa: PLC0415
-
-        params: dict[str, Any] = {"text": texts}
-        if labels is not None:
-            params["labels"] = tensor(labels, dtype=long)
-        dataset = Dataset.from_dict(params)
-
-        dataset = dataset.map(lambda x: self.tokenizer_(x["text"], padding="max_length", truncation=True), batched=True)  # type: ignore[misc]
-        dataset.set_format("torch")
-
-        return dataset.remove_columns("text")
+        logger.info(f"Loading trained model from {source}")
+        self.model_ = AutoModelForSequenceClassification.from_pretrained(source, dtype=torch.float32)
+        self.model_.eval()
+        self.tokenizer_ = AutoTokenizer.from_pretrained(source, model_max_length=self.model_max_length)
 
     def predict_proba(self, X: list[str]) -> np.ndarray:
-        import torch  # noqa: PLC0415
+        import torch
 
-        if self.model_ is None:
-            raise RuntimeError("Model must be trained before predicting!")
+        # Batch similar lengths together to minimise padding.
+        order = np.argsort([len(text) for text in X], kind="stable")
+        scores = np.empty(len(X), dtype=np.float32)
 
-        self.logger.debug(f"Tokenising {len(X):,} texts")
+        for start in range(0, len(X), self.inference_batch_size):
+            indices = order[start : start + self.inference_batch_size]
+            inputs = self.tokenizer_(
+                [X[i] for i in indices],
+                padding=True,
+                truncation=True,
+                max_length=self.model_max_length,
+                return_tensors="pt",
+            )
+            with torch.inference_mode():
+                logits = self.model_(**inputs).logits
+            scores[indices] = torch.softmax(logits, dim=-1)[:, self.positive_index].numpy()
 
-        dataset = self.tokenize(texts=X, labels=None)
-        self.logger.debug("Predicting on texts")
-        with torch.no_grad():
-            y_pred = self.model_.predict_proba(dataset)
-            if type(y_pred) is torch.Tensor:
-                y_pred = y_pred.numpy()
-            if len(y_pred.shape) > 1:
-                y_pred = y_pred[:, 1]
-        self.logger.debug(f"  > Predictions include {(y_pred > self.threshold_).sum():,} records at threshold > {self.threshold_}")
-        return y_pred
+        logger.debug(f"  > Predictions include {(scores > self.threshold_).sum():,} records at threshold > {self.threshold_}")
+        return scores
 
     def predict(self, X: list[str]) -> np.ndarray:
-        if self.classes_ is None:
-            raise RuntimeError("Model must be trained before predicting!")
         return self.predict_proba(X) > self.threshold_

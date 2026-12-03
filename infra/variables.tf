@@ -42,7 +42,7 @@ variable "project" {
 
 # Robots
 variable "robots" {
-  description = "One container app per entry. The key is the `robot` CLI subcommand the container runs."
+  description = "One container app per entry. See local.robot_tasks for the command each runs."
   type = map(object({
     robot_id         = string
     memory           = optional(string, "1Gi")
@@ -54,8 +54,8 @@ variable "robots" {
     extra_env          = optional(map(string), {})
   }))
   validation {
-    condition     = toset(keys(var.robots)) == toset(["query", "prefilter", "llm"])
-    error_message = "var.robots must have exactly the keys \"query\", \"prefilter\" and \"llm\"."
+    condition     = toset(keys(var.robots)) == toset(["query", "unmatch", "prefilter", "llm"])
+    error_message = "var.robots must have exactly the keys \"query\", \"unmatch\", \"prefilter\" and \"llm\"."
   }
 }
 
@@ -103,7 +103,7 @@ variable "llm_azure_api_key" {
 
 # Prefilter model
 variable "model_blob_url" {
-  description = "Full URL of the serialised prefilter model blob, which the deploy workflow bakes into the image. The Actions service principal needs the Storage Blob Data Reader role on it."
+  description = "URL of the prefilter model .tar.gz, baked into the image on deploy. The Actions service principal needs Storage Blob Data Reader on it."
   type        = string
 }
 

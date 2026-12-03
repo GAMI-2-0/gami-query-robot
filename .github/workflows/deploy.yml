@@ -25,7 +25,7 @@ jobs:
     env:
       IMAGE: ${{ vars.REGISTRY_SERVER }}/${{ vars.APP_NAME }}:${{ github.sha }}
       # Must match MODEL_PREFILTER in the Dockerfile (minus the /app prefix).
-      MODEL_PATH: .configs/models/high-recall-svm.sklearn
+      MODEL_PATH: .configs/models/prefilter
     steps:
       - uses: actions/checkout@v4
 
@@ -36,8 +36,7 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      # The serialised model is not in git; it is pulled into the build context so
-      # `COPY . .` bakes it into the image at $MODEL_PREFILTER.
+      # The model is not in git. Unpack its .tar.gz into the build context so `COPY . .` bakes it in.
       - name: Download prefilter model
         run: |
           set -euo pipefail
@@ -45,15 +44,21 @@ jobs:
             echo "MODEL_BLOB_URL is not set for this environment" >&2
             exit 1
           fi
-          mkdir -p "$(dirname "$MODEL_PATH")"
+          archive="$RUNNER_TEMP/prefilter-model.tar.gz"
           az storage blob download \
             --blob-url "$MODEL_BLOB_URL" \
             --auth-mode login \
-            --file "$MODEL_PATH" \
+            --file "$archive" \
             --no-progress \
             --only-show-errors
-          test -s "$MODEL_PATH"
-          echo "Downloaded $(du -h "$MODEL_PATH" | cut -f1) to $MODEL_PATH"
+          mkdir -p "$MODEL_PATH"
+          tar -xzf "$archive" -C "$MODEL_PATH"
+          for f in config.json model_info.json model.safetensors tokenizer.json; do
+            test -s "$MODEL_PATH/$f" || { echo "Model archive is missing $f at its root" >&2; exit 1; }
+          done
+          jq -e '.threshold | numbers' "$MODEL_PATH/model_info.json" > /dev/null \
+            || { echo "model_info.json has no numeric threshold" >&2; exit 1; }
+          echo "Unpacked $(du -sh "$MODEL_PATH" | cut -f1) to $MODEL_PATH"
         env:
           MODEL_BLOB_URL: ${{ vars.MODEL_BLOB_URL }}
 
