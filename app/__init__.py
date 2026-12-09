@@ -4,7 +4,7 @@ import asyncio
 from enum import Enum
 from typing import Any
 
-from .robots import EnhancementRunnerMode, LLMRobot, PrefilterRobot, QueryRobot, Robot
+from .robots import EnhancementRunnerMode, LLMRobot, PrefilterRobot, QueryRobot, QuerySetRobot, Robot
 
 
 class RunnerTask(str, Enum):  # noqa: UP042
@@ -12,6 +12,8 @@ class RunnerTask(str, Enum):  # noqa: UP042
 
     query_match = "query-match"
     query_unmatch = "query-unmatch"
+    # Query-set robot: evaluates a folder of named queries itself (GAMI)
+    query = "query"
     prefilter = "prefilter"
     llm = "llm"
 
@@ -28,6 +30,8 @@ def main(
     elif task == RunnerTask.query_unmatch:
         RobotRunner = QueryRobot
         kwargs = {"mode": EnhancementRunnerMode.unmatch}
+    elif task == RunnerTask.query:
+        RobotRunner = QuerySetRobot
     elif task == RunnerTask.prefilter:
         RobotRunner = PrefilterRobot
     elif task == RunnerTask.llm:
@@ -48,4 +52,4 @@ def run() -> None:
     typer.run(main)
 
 
-__all__ = ["LLMRobot", "PrefilterRobot", "QueryRobot", "Robot", "RunnerTask", "main", "run"]
+__all__ = ["LLMRobot", "PrefilterRobot", "QueryRobot", "QuerySetRobot", "Robot", "RunnerTask", "main", "run"]

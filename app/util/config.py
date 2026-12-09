@@ -161,6 +161,22 @@ class Settings(BaseSettings):
 
     # Files for search query, pre-filter model, and LLM prompts
     search_query: Path = Field(default=Path(".configs/search-query.txt"), description="Path to file containing search query")
+    search_queries_dir: Path = Field(
+        default=Path(".configs/queries"),
+        description="Query-set robot: folder of search query files (`<label>.txt`); each file's name is its annotation label",
+    )
+    query_state_file: Path | None = Field(
+        default=None,
+        description="Query-set robot: file remembering the last query set, to detect added/changed/removed queries on start-up",
+    )
+    recheck_on_query_change: bool = Field(
+        default=True,
+        description="Query-set robot: when the query set changed since the last start, ask the repository to re-send references",
+    )
+    recheck_search_query: str = Field(
+        default="*",
+        description="Query-set robot: repository search selecting the references to re-check after a query change",
+    )
     model_prefilter: Path = Field(default=Path(".configs/models/high-recall-svm.sklearn"), description="Path to serialised model (type determined by suffix)")
     prompt_high_recall: Path = Field(default=Path(".configs/prompts/high-recall.txt"), description="Path to prompt/model config for high-recall LLM")
     prompt_balanced: Path = Field(default=Path(".configs/prompts/balanced.txt"), description="Path to prompt/model config for balanced LLM")

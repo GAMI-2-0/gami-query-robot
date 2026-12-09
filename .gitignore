@@ -184,3 +184,5 @@ cython_debug/
 .scratch/
 .configs/
 .cache/
+.env.gami-query
+state/

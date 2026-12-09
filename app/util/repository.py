@@ -125,6 +125,20 @@ class Repository:
 
         return batch_info, references
 
+    def request_search_enhancement(self, search_query: str, source: str) -> UUID:
+        """
+        Ask the repository to send this robot every reference matching `search_query`.
+
+        Uses the search-based enhancement request endpoint, which scans the full result
+        set server-side. Returns the request id (its progress can be polled).
+        """
+        response = self.robot_client.session.post(
+            "/enhancement-requests/search/",
+            json={"robot_id": str(self.settings.robot_id), "search_query": search_query, "source": source},
+        )
+        response.raise_for_status()
+        return UUID(response.json()["id"])
+
     def get_batched_enhancement_writer(self, batch_info: RobotEnhancementBatch) -> BatchedResultWriter:
         return BatchedResultWriter(
             batch_info=batch_info,
