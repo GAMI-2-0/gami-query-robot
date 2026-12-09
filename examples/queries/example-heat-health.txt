@@ -1,0 +1,5 @@
+(
+    heat OR heatwave OR heatwaves OR "extreme heat" OR "high temperature"~2
+) AND (
+    health OR mortality OR morbidity OR "heat stroke" OR hospitalisation OR hospitalization
+)

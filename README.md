@@ -1,3 +1,90 @@
+# GAMI query-set robot
+
+This repository is GAMI's copy of DESTINY's
+[impact-case-1 inclusion robot](https://github.com/destiny-evidence/impact-case-1-robot-inclusion).
+It adds one robot, the **query-set robot**. The robot checks every reference in a
+DESTINY repository against one or more named search queries and records which
+queries each reference matches. The original DESTINY robots
+(`query-match`, `query-unmatch`, `prefilter`, `llm`) are unchanged and described
+further down. GAMI does not use them.
+
+## What it does
+
+- **Queries are files.** Each `<label>.txt` in the queries folder is one search
+  query, written in the Lucene/Elasticsearch `query_string` syntax that DESTINY's
+  own search uses. The file name is the label, so `gami-inclusion.txt` produces
+  annotations `search/gami-inclusion`. A small example is in
+  [`examples/queries/`](examples/queries/).
+- **The robot evaluates the queries itself.** It matches each query against the
+  reference's title and abstract (`app/util/lucene.py`), reproducing
+  Elasticsearch's behaviour: terms may match in either field, phrases and
+  `"proximity"~N` phrases must match within one field, no stemming. A repository
+  automation can't do this, because it can't see abstract text.
+- **One record per reference.** For a matching reference the robot writes a
+  single annotation enhancement. It holds one true/false annotation per query,
+  each stamped with that query's version (a hash of its text). When a query or
+  the title/abstract changes, the robot replaces the record; when a reference
+  stops matching every query, the robot withdraws the record (tombstone).
+  Unchanged references are skipped.
+- **Query changes are applied everywhere.** On start-up the robot compares the
+  current query set with the one it saw last (`QUERY_STATE_FILE`). If any query
+  was added, edited or removed, it asks the repository to re-send all references
+  (`RECHECK_SEARCH_QUERY`, default `*`). No manual backfill is needed.
+- **Trigger.** The robot registers an automation that fires on any new abstract
+  or bibliographic (title) enhancement. Its own annotations don't trigger it, so
+  it can't loop.
+
+## Running it
+
+1. Register the robot in the repository and note its ID and secret.
+2. Put the queries in `.configs/queries/<label>.txt`. `.configs/` is
+   git-ignored, so they stay local.
+3. Create `.env.gami-query`:
+
+   ```text
+   ROBOT_ID=<robot id>
+   ROBOT_SECRET=<robot secret>
+   ROBOT_NAME=gami-query-robot
+   BASE_URL=<repository API URL>
+   ENV=<local|staging|production>
+   INTERVAL_SECONDS=10
+   BATCH_SIZE=50
+   ANNOTATION_SCHEME_QUERY=search
+   ANNOTATION_LABEL_QUERY=gami-inclusion
+   ROBOT_NAME_QUERY=GAMI query robot
+   ENHANCEMENT_VISIBILITY=public
+   MAX_FAILURE_RATE_QUERY=0.5
+   SEARCH_QUERIES_DIR=/app/.configs/queries
+   QUERY_STATE_FILE=/state/query-set.sha256
+   ```
+
+4. Start it with `./run-query-robot.sh`. The script builds the lightweight image
+   (`Dockerfile.query`, with no ML dependencies) and runs it with the queries
+   folder and a `state/` folder mounted. After editing a query, run
+   `docker restart gami-query-robot`. The robot notices the change and
+   re-checks everything.
+
+Without Docker: `uv run --env-file .env.gami-query robot query`.
+
+## Code changes compared with upstream
+
+| File | Change |
+|---|---|
+| `app/robots/robot_00_query_set.py` | New: the query-set robot |
+| `app/util/lucene.py` | New: local evaluation of `query_string` queries |
+| `app/util/query_set.py` | New: loading, versioning and fingerprinting the query files |
+| `app/util/repository.py` | New `request_search_enhancement` (used for re-checks) |
+| `app/util/config.py` | New settings `SEARCH_QUERIES_DIR`, `QUERY_STATE_FILE`, `RECHECK_ON_QUERY_CHANGE`, `RECHECK_SEARCH_QUERY` |
+| `app/__init__.py`, `app/robots/__init__.py` | Register the `robot query` command |
+| `Dockerfile.query`, `run-query-robot.sh` | Lightweight image and run script |
+| `pyproject.toml` | Adds `luqum` (Lucene query parser) |
+| `tests/test_lucene.py`, `tests/test_robot_00_query_set.py` | Tests |
+| `infra/`, `.github/workflows/deploy.yml` | Removed: DESTINY's own Azure deployment |
+
+Run the tests with `uv run pytest tests/test_lucene.py tests/test_robot_00_query_set.py`.
+
+---
+
 # Inclusion robot for DESTinY's climate and health map (impact case 1)
 
 This repository hosts the code to classify the relevance of a reference using the models developed and evaluated
