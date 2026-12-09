@@ -1,0 +1,402 @@
+(
+(
+        adapt OR adapted OR adaptation OR adaptations OR adaptive OR adapting OR
+        "risk mitigation"~4 OR "risks mitigation"~4 OR "mitigation risk"~4 OR "mitigation risks"~4 OR
+        "hazard mitigation"~4 OR "hazards mitigation"~4 OR "mitigation hazards"~4 OR "mitigation hazard"~4 OR
+        "disasters mitigation"~4 OR "mitigation disasters"~4 OR "mitigation disaster"~4 OR
+        "disaster mitigation"~4 OR
+        "impact mitigation"~4 OR "mitigation impacts"~4 OR "mitigation impact"~4 OR
+        "impact reduction"~4 OR
+        resilience OR resilient OR resiliency OR resiliencies OR resiliently OR
+        "vulnerability reduction"~4 OR "reduction vulnerability"~4 OR "vulnerability assessment" OR
+        maladapt OR maladaptive OR maladapted OR maladaptation OR maladaptations OR
+        preparedness OR cope OR coping OR coped OR
+        "risk reduction"~4 OR "risks reduction"~4 OR "reduction risk"~4 OR "reduction risks"~4 OR
+        "human response" OR "human responses" OR
+        "risk management"~4 OR "risks management"~4 OR "management risk"~4 OR "management risks"~4 OR
+        "disaster management"~4 OR "disasters management"~4 OR "management disasters"~4 OR
+        "co-benefits" OR cobenefits OR "co benefits" OR
+        "positive outcome" OR "positive outcomes" OR "positive impact"~4 OR "positive impacts"~4 OR
+        "avoided damage" OR "avoided damages" OR "avoided risks" OR "avoided risk" OR "avoided losses" OR
+        "changes practices"~4 OR "practices changes"~4 OR
+        "disaster relief" OR "action plan" OR "loss and damage" OR "losses and damages"
+    )
+OR
+(
+        "migrant" OR "migration" OR "migrants" OR "human mobility" OR
+        "evacuation plan" OR "evacuation planning" OR
+        "managed retreat" OR "planned relocation" OR "coastal retreat" OR
+        resettlement OR "climate mobility" OR "climate mobilities" OR immobility
+    )
+OR
+(
+        "local knowledge" OR "traditional knowledge" OR "indigenous knowledge" OR
+        "traditional ecological knowledge" OR "traditional local knowledge" OR
+        "community knowledge" OR "place-based knowledge" OR "farmer knowledge" OR
+        "farmers' knowledge" OR "farmer's knowledge" OR "pastoral knowledge" OR
+        "fishers' knowledge" OR "fisher knowledge" OR "knowledge holders" OR
+        "Indigenous Science"
+    )
+OR
+(
+        "early warning" OR "warning system" OR "warning systems" OR
+        "last mile" OR "last-mile" OR
+        "vector surveillance" OR "vector monitoring" OR "vector population surveillance" OR
+        "entomological surveillance" OR "disaster surveillance" OR "disease surveillance" OR
+        "outbreak surveillance" OR "epidemiological surveillance" OR "syndromic surveillance" OR
+        "alert system" OR "alert systems" OR
+        "anticipatory action" OR "anticipatory response" OR
+        "emergency plan" OR "emergency protocol" OR "emergency response system" OR
+        "simulation exercise" OR "simulation exercises" OR
+        "emergency drill" OR "emergency drills" OR
+        "evacuation drill" OR "evacuation drills" OR
+        "household preparation" OR "awareness campaign" OR
+        "risk communication" OR "risk education" OR "hazard plan" OR "emergency monitoring" OR
+        "risk assessment" OR "forecast based" OR "forecast-based" OR
+        "contingency plan" OR "contingency planning" OR
+        "response plan" OR "response planning" OR
+        "hazard mapping"
+    )
+OR
+(
+        "cooling center" OR "cooling centers" OR
+        "water park" OR "water parks" OR
+        "water plaza" OR "water plazas" OR
+        "splash pad" OR "splash pads" OR
+        "cool pavement" OR "cool pavements" OR
+        "high albedo" OR
+        "reflective coating" OR "reflective coatings" OR
+        "reflective pavement" OR "reflective pavements" OR
+        "white roof" OR "white roofs" OR
+        "cool roof" OR "cool roofs" OR
+        "reflective roof" OR "reflective roofs" OR
+        "building insulation" OR "wall insulation" OR "thermal insulation" OR
+        "mechanical cooling" OR "passive cooling" OR "natural ventilation" OR
+        "air conditioning" OR HVAC OR
+        "shade structure" OR "shade structures" OR
+        "shade sail" OR "shade sails" OR
+        sunshade OR sunshades OR
+        "green roof" OR "green roofs" OR
+        "living roof" OR "living roofs" OR
+        "green wall" OR "green walls" OR
+        "vertical garden" OR "vertical gardens" OR
+        "urban forest" OR "urban forests" OR
+        "shade tree" OR "shade trees" OR "street trees" OR
+        "green space" OR "green spaces" OR "urban greening" OR
+        "living wall" OR "living walls" OR
+        "green facade" OR "green facades" OR
+        "evaporative cooling" OR "district cooling" OR "urban cooling" OR
+        "misting station" OR "misting stations" OR
+        "solar shading" OR "heat alert" OR "heat warning" OR "heat protection" OR
+        "blue space" OR "blue infrastructure" OR
+        hydration OR "heat prevention" OR
+        "climate control system" OR "heat mapping" OR "thermal imaging" OR
+        "climate resilient infrastructure"
+    )
+OR
+(
+        seawall OR seawalls OR
+        "tidal barrier" OR "tidal barriers" OR
+        breakwater OR breakwaters OR
+        "buffer strip" OR "buffer strips" OR
+        levee OR levees OR
+        dike OR dikes OR dyke OR dykes OR
+        embankment OR embankments OR
+        floodwall OR floodwalls OR
+        floodbank OR floodbanks OR
+        floodgate OR floodgates OR
+        "slope containment" OR
+        "retaining wall" OR "retaining walls" OR
+        "gabion wall" OR "gabion walls" OR
+        geomembrane OR geomembranes OR
+        spillway OR spillways OR
+        "permeable pavement" OR "permeable pavements" OR
+        "elevated road" OR "elevated roads" OR
+        "elevate building" OR "elevate buildings" OR
+        "beach nourishment" OR "sand replenishment" OR "dune restoration" OR
+        "flood proofing" OR "flood-proof" OR "flood-proofing" OR "flood proof" OR
+        "building elevation" OR "elevated construction" OR
+        polder OR polders OR
+        "amphibious construction" OR "amphibious housing" OR
+        "floating architecture" OR "floating houses" OR
+        "coastal setback" OR "coastal setbacks" OR
+        "property buyout" OR "property buyouts" OR
+        "rolling easement" OR "land reclamation" OR
+        "shoreline management" OR "flood management" OR
+        "sponge city" OR "sponge cities" OR
+        "flood retention" OR "flood storage" OR
+        "detention basin" OR "sustainable drainage" OR "sustainable urban drainage" OR
+        "raise structure" OR "floating structure" OR
+        "stormwater collection" OR
+        "flood insurance" OR "coastal zoning" OR "no-build zone"
+    )
+OR
+(
+        "water tariff" OR "water tariffs" OR
+        "pricing incentive" OR "pricing incentives" OR "water pricing" OR
+        dam OR dams OR
+        "water reservoir" OR "water reservoirs" OR
+        "retention basin" OR "retention basins" OR
+        "retention pond" OR "retention ponds" OR
+        "water storage" OR "pumped storage" OR
+        cistern OR cisterns OR
+        "water efficiency" OR "water saving" OR "water conservation" OR
+        "water recycling" OR "water reclamation" OR "water reuse" OR "wastewater reuse" OR
+        greywater OR "grey water" OR
+        "rainwater harvesting" OR "rainwater harvest" OR "rain collection" OR
+        "fog harvesting" OR "fog collection" OR
+        "groundwater recharge" OR "aquifer recharge" OR "managed aquifer recharge" OR
+        "water demand management" OR "water use efficiency" OR
+        "water trading" OR "water markets" OR
+        desalination OR "saline water treatment" OR "seawater purification" OR
+        "water retention measures" OR "water allocation" OR "water governance" OR
+        "drought plan" OR "drought planning" OR
+        "water consumption" OR "reclaim water"
+    )
+OR
+(
+        "climate-smart" OR "climate smart" OR "climate-resilient" OR
+        GMO OR GMOs OR
+        "efficient irrigation" OR "irrigation efficiency" OR "smart irrigation" OR
+        "drip system" OR "drip systems" OR "deficit irrigation" OR
+        "conservation agriculture" OR "no till" OR "no-till" OR
+        "soil conservation" OR "soil health improvement" OR
+        "regenerative soil" OR "regenerative agriculture" OR "rainfed agriculture" OR
+        mulching OR "soil moisture conservation" OR
+        "crop diversification" OR "agricultural diversification" OR "livelihood diversification" OR
+        "crop rotation" OR intercropping OR
+        "cover crop" OR "cover cropping" OR
+        "planting date" OR "planting calendar"  OR terracing OR
+        "contour farming" OR "contour ploughing" OR
+        "drought tolerant" OR "drought-tolerant" OR "drought resistant" OR "drought-resistant" OR
+        "heat tolerant" OR "heat-tolerant" OR
+        "flood tolerant" OR "flood-tolerant" OR
+        "salt tolerant" OR "salt-tolerant" OR
+        "salinity tolerant" OR "salinity-tolerant" OR
+        "crop insurance" OR "index-based insurance" OR "weather index insurance" OR
+        "pest management" OR
+        "food donation" OR "food donations" OR "food redistribution" OR "food waste reduction" OR
+        "food surplus" OR "food storage" OR "food bank" OR "food banks" OR "food preservation" OR
+        "urban farm" OR "urban farms" OR
+        "vertical farm" OR "vertical farms" OR "protected agriculture" OR
+        "community garden" OR "community gardens" OR
+        "rooftop garden" OR "rooftop farming" OR
+        hydroponics OR aquaponics OR
+        "local food" OR "peri-urban farm" OR "peri-urban farms" OR
+        "fishery management" OR "fisheries management" OR "fisheries co-management" OR
+        "aquaculture management" OR "sustainable fisheries" OR "fish farming" OR
+        pastoralism OR agropastoralism OR "rangeland management" OR
+        "seed bank" OR "seed banks" OR
+        "post-harvest loss" OR "post-harvest management" OR
+        "food supply chain" OR "supply chain resilience" OR
+        "circular economy" OR "circular bioeconomy" OR bioeconomy OR
+        gleaning OR agroecology OR
+        "soil management" OR "erosion control" OR "improved varieties" OR "plant breeding" OR
+        "water harvesting" OR "check dam" OR "check dams" OR
+        "cropping rotation" OR "crop-switching"
+    )
+OR
+(
+        "stormwater management" OR
+        "infiltration surface" OR "infiltration surfaces" OR
+        "vegetated pavement" OR "vegetated pavements" OR
+        "stormwater drainage" OR
+        "drainage canal" OR "drainage canals" OR "detention basins" OR
+        "detention pond" OR "detention ponds" OR
+        "infiltration basin" OR "infiltration basins" OR
+        "infiltration trench" OR "infiltration trenches" OR
+        bioswale OR bioswales OR
+        "vegetated swale" OR "vegetated swales" OR "vegetated ditch" OR
+        culvert OR culverts OR "shelter" OR
+        "safe room" OR "safe rooms" OR
+        "evacuation route" OR "evacuation routes" OR
+        "evacuation center" OR "evacuation centers" OR
+        "evacuation centre" OR "evacuation centres" OR
+        "cyclone-resistant" OR "wind-resistant" OR "hurricane-resistant" OR "storm-resistant" OR
+        "roof strapping" OR "reinforced roofing" OR
+        "building code" OR "building codes" OR
+        "rain garden" OR "rain gardens" OR
+        "green infrastructure" OR
+        "urban drainage" OR
+        "storm shutter" OR "storm shutters" OR
+        "wind load" OR "sewer upgrade" OR "sewer capacity" OR
+        "stormwater discharge" OR "storm drain" OR "flood relief channel" OR
+        "fire insurance" OR "disaster insurance" OR "hurricane insurance"
+    )
+OR
+(
+        "building retrofit" OR "building retrofits" OR
+        "energy retrofit" OR "energy retrofits" OR
+        "retrofit incentive" OR "retrofit incentives" OR
+        "deep retrofit" OR weatherization OR
+        microgrid OR microgrids OR
+        "backup power" OR "back-up power" OR
+        "battery storage" OR "energy storage" OR
+        "distributed generation" OR "distributed energy resources" OR
+        "off-grid" OR "off grid" OR
+        "grid hardening" OR "smart grid" OR "smart grids" OR
+        "building standard" OR "building standards" OR
+        "passive house" OR passivehouse OR
+        generator OR "structural improvement" OR "climate-responsive design"
+    )
+OR
+(
+        "governmental cooperation" OR "private sector partnership" OR "private sector partnerships" OR
+        "stakeholder collaboration" OR "institutional partnership" OR "institutional partnerships" OR
+        "multi-stakeholder" OR "social network" OR "social networks" OR
+        "community network" OR "community networks" OR "mutual aid" OR "community-based" OR
+        "community partnerships" OR "community engagement" OR "community participation" OR
+        "participatory approach" OR "participatory approaches" OR "participatory planning" OR
+        "co-production" OR "co-design" OR "co-management" OR
+        "bottom-up approach" OR "bottom-up approaches" OR "community-driven" OR
+        "collective action" OR "social capital" OR "capacity building" OR "capacity development" OR
+        grassroots OR "civil society" OR "decentralized governance" OR
+        "knowledge-sharing" OR "knowledge sharing" OR "social learning" OR "knowledge exchange" OR
+        "cash transfer" OR "risk transfer" OR "risk insurance" OR "parametric insurance" OR
+        "emergency fund" OR "financial aid" OR "climate governance"
+    )
+OR
+(
+        "ecosystem-based" OR "ecosystem based" OR "nature-based" OR "nature based" OR NBS OR
+        "ocean-based" OR "ocean based" OR
+        "riparian buffer" OR "riparian buffers" OR
+        "river corridor" OR "river corridors" OR
+        "watershed management" OR "catchment restoration" OR
+        afforestation OR reforestation OR revegetation OR "tree planting" OR
+        "forest management" OR "ecosystem management" OR "ecosystem enhancement" OR
+        rewilding OR silvopasture OR agroforestry OR
+        "ecological zoning" OR "ecological restoration" OR
+        "green corridor" OR "ecological corridor" OR "ecological connectivity" OR
+        "habitat connectivity" OR "habitat creation" OR "habitat enhancement" OR
+        "corridor restoration" OR "wildlife corridors" OR
+        "living shoreline" OR "living shorelines" OR "managed realignment" OR
+        "blue carbon" OR "blue-green infrastructure" OR "blue green infrastructure" OR
+        "artificial reef" OR "artificial coral reef" OR
+        "constructed wetland" OR "constructed wetlands" OR "wetland creation" OR
+        "hydrological restoration" OR "floodplain reconnection" OR "stream daylighting" OR
+        "deculverting" OR "river rehabilitation" OR "river renaturalization" OR "river re-meandering" OR
+        "meadow creation" OR "woodland creation" OR "hedgerow restoration" OR
+        shelterbelt OR shelterbelts OR
+        "prescribed fire" OR "fire management" OR "controlled burns" OR "green firebreaks" OR
+        "ex situ conservation" OR "gene bank" OR "gene banks" OR "botanical repository" OR
+        "protected area" OR "protected areas" OR
+        "payments for ecosystem services" OR "conservation planning" OR
+        "natural resource management" OR "landscape management" OR
+        "multifunctional landscape" OR "multifunctional landscapes" OR
+        "working with natural processes" OR "restoration ecology" OR
+        "tree-based solution" OR "tree-based solutions" OR
+        "green-grey infrastructure" OR "urban garden" OR phytoremediation OR
+        "biodiversity enhancement" OR "biodiversity offsetting" OR
+        "climate solutions" OR "mangrove replanting" OR
+        (
+            (protection OR conservation OR restoration)
+            AND (
+                grassland OR grasslands OR pastures OR grazing OR meadow OR meadows OR
+                woodland OR woodlands OR mangrove OR mangroves OR coral OR corals OR
+                watershed OR forest OR forests OR nature OR ecosystem OR ecosystems OR
+                landscape OR ecological OR floodplain OR habitat OR marsh OR saltmarsh OR
+                seagrass OR peatland OR wetland OR wetlands OR
+                "kelp forest" OR "kelp forests" OR "fuel management" OR "oyster reef"
+            )
+        )
+    )
+)
+AND
+(
+(
+        "multi-hazard" OR "multi-hazards" OR "several hazards" OR
+        "compound hazard" OR "compound hazards" OR
+        "compound event" OR "compound events" OR
+        "extreme event" OR "extreme events"
+    )
+OR
+(
+        climate OR climatic OR climatically OR climatology OR climatogenic OR
+        meteorological OR "global warming" OR "global heating" OR
+        humidity OR monsoon OR "el nino" OR "el niño" OR
+        ENSO OR IOD OR "southern oscillation index" OR "la nina" OR "la niña" OR
+        "north atlantic oscillation" OR "atmospheric river" OR
+        hydroclimate OR hydroclimatic OR hydroclimatically OR
+        "weather condition" OR "weather conditions" OR
+        "weather factor" OR "weather factors" OR
+        "weather indicator" OR "weather indicators" OR
+        "weather variable" OR "weather variables" OR
+        "weather induced" OR "weather extreme" OR "weather extremes" OR
+        "weather related disaster" OR "weather related disasters" OR
+        "weather driven disaster" OR "weather driven disasters" OR
+        "hydrometeorological disaster" OR "hydrometeorological disasters" OR
+        "extreme weather" OR "hot weather" OR "weather related"
+    )
+OR
+(
+        temperature OR temperatures OR "extreme heat" OR
+        "heat stress" OR heatstress OR
+        "heat index" OR "heat indexes" OR "heat indices" OR
+        "heat indicator" OR "heat indicators" OR "heat induced" OR "heat related" OR
+        "heat wave" OR "heat waves" OR heatwave OR heatwaves OR
+        "heat episode" OR "heat episodes" OR "hot spell" OR "hot spells" OR
+        "urban heat island" OR "wet bulb temperature" OR "thermal stress"
+    )
+OR
+(
+        "extreme cold" OR "extreme colds" OR "extreme coldness" OR
+        "cold wave" OR "cold-wave" OR "cold waves" OR coldwave OR
+        "cold snap" OR "cold spell" OR "cold spells" OR "cold stress" OR
+        "cold index" OR "cold induced" OR "cold indicator" OR "cold indicators" OR
+        "cold weather" OR "severe winter"
+    )
+OR
+(
+        precipitation OR precipitations OR rainfall OR "rain scarcity" OR "rainfall deficit" OR
+        rain OR rainstorm OR rainstorms OR
+        drought OR droughts OR "dry spell" OR "dry spells" OR dryness OR aridity OR
+        "water stress" OR "water shortage" OR "water shortages" OR "groundwater depletion"
+    )
+OR
+(
+        storm OR storms OR cyclone OR cyclones OR hurricane OR hurricanes OR
+        typhoon OR typhoons OR superstorm OR superstorms OR
+        windstorm OR windstorms OR blizzard OR blizzards OR
+        derecho OR thunderstorm OR tornado OR tornados OR
+        wind OR winds OR swell OR swells OR "storm surge"
+    )
+OR
+(
+        "sea level" OR "sea levels" OR "sea-level" OR sealevel OR sealevels OR
+        "coastal erosion" OR "coastline retreat" OR "coast erosion" OR
+        "coastal change" OR "coastal changes" OR
+        "coastal inundation" OR "coastal inundations" OR "saltwater intrusion" OR
+        "extreme wave" OR "extreme waves" OR "wave overtopping" OR "shoreline retreat" OR
+        "high tide" OR "high tides" OR
+        "ocean warming" OR "ocean acidification" OR "ocean salinity" OR
+        "ocean pH"~4 OR "ocean oxygen"~4 OR "dead zone" OR "dead zones" OR "ocean hypoxia"~4
+    )
+OR
+(
+        flood OR floods OR flooded OR flooding OR
+        floodplain OR floodplains OR floodwater OR floodwaters OR floodrisk OR
+        inundation OR inundations OR
+        "glacial lake outburst" OR glacier OR glaciers OR GLOF OR "glacial retreat"
+    )
+OR
+(
+        snowpack OR "snow cover" OR snowmelt OR snowmelts OR snowfall OR
+        avalanche OR avalanches OR "lake ice" OR "river ice" OR
+        permafrost OR thermokarst OR "sea ice" OR frost OR hail
+    )
+OR
+(
+        wildfire OR wildfires OR "wild fire" OR "wild fires" OR
+        bushfire OR bushfires OR "bush fire" OR "bush fires" OR
+        "forest fire" OR "forest fires" OR "land fire" OR "land fires"
+    )
+OR
+(
+        landslide OR landslides OR mudslide OR mudslides OR
+        "debris flow" OR "debris flows" OR erosion OR subsidence
+    )
+OR
+(
+        cloudiness OR "cloud cover"
+    )
+)

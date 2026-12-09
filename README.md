@@ -37,8 +37,9 @@ further down. GAMI does not use them.
 ## Running it
 
 1. Register the robot in the repository and note its ID and secret.
-2. Put the queries in `.configs/queries/<label>.txt`. `.configs/` is
-   git-ignored, so they stay local.
+2. Put the queries in `.configs/queries/<label>.txt`. GAMI's inclusion query,
+   `gami-inclusion.txt`, is committed there. `.configs/` is otherwise
+   git-ignored, so any new query file must be added with `git add -f`.
 3. Create `.env.gami-query`:
 
    ```text
