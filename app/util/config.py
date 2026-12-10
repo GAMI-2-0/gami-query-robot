@@ -173,9 +173,19 @@ class Settings(BaseSettings):
         default=True,
         description="Query-set robot: when the query set changed since the last start, ask the repository to re-send references",
     )
-    recheck_search_query: str = Field(
-        default="*",
-        description="Query-set robot: repository search selecting the references to re-check after a query change",
+    recheck_search_query: str | None = Field(
+        default=None,
+        description=(
+            "Query-set robot: repository search selecting the references to re-check after a query change. "
+            "Default: built automatically, i.e. references matching any current query or carrying any tag this robot has written"
+        ),
+    )
+    automation_required_annotation: str | None = Field(
+        default=None,
+        description=(
+            "Query-set robot: only trigger on references carrying this annotation with value true, "
+            "as `<scheme>` or `<scheme>/<label>` (e.g. a screener's inclusion tag). Default: every new title or abstract"
+        ),
     )
     model_prefilter: Path = Field(default=Path(".configs/models/high-recall-svm.sklearn"), description="Path to serialised model (type determined by suffix)")
     prompt_high_recall: Path = Field(default=Path(".configs/prompts/high-recall.txt"), description="Path to prompt/model config for high-recall LLM")

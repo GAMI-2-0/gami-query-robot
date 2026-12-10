@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
@@ -282,7 +283,6 @@ def test_recheck_on_first_start_and_after_change_only(make_runner: MakeRunner, r
 
     asyncio.run(make_runner(query_state_file=state)._recheck_if_query_set_changed())  # noqa: SLF001
     assert len(recheck_calls) == 1  # first start
-    assert recheck_calls[0][0] == "*"
 
     asyncio.run(make_runner(query_state_file=state)._recheck_if_query_set_changed())  # noqa: SLF001
     assert len(recheck_calls) == 1  # unchanged
@@ -290,6 +290,80 @@ def test_recheck_on_first_start_and_after_change_only(make_runner: MakeRunner, r
     (queries_dir / "drought.txt").write_text("drought")
     asyncio.run(make_runner(query_state_file=state)._recheck_if_query_set_changed())  # noqa: SLF001
     assert len(recheck_calls) == 2  # query added
+
+
+def test_recheck_only_asks_for_matching_or_tagged_references(make_runner: MakeRunner, recheck_calls: list) -> None:
+    asyncio.run(make_runner()._recheck_if_query_set_changed())  # noqa: SLF001
+    [(search, _source)] = recheck_calls
+    assert search == ('(flood AND (adaptation OR levee)) OR (heat AND (adaptation OR cooling)) OR annotations:"search/flood" OR annotations:"search/heat"')
+
+
+def test_recheck_keeps_covering_tags_of_removed_queries(make_runner: MakeRunner, recheck_calls: list, queries_dir: Path) -> None:
+    asyncio.run(make_runner()._recheck_if_query_set_changed())  # noqa: SLF001
+    (queries_dir / "flood.txt").unlink()
+    asyncio.run(make_runner()._recheck_if_query_set_changed())  # noqa: SLF001
+    (queries_dir / "drought.txt").write_text("drought")
+    asyncio.run(make_runner()._recheck_if_query_set_changed())  # noqa: SLF001
+
+    after_removal, after_addition = recheck_calls[1][0], recheck_calls[2][0]
+    for search in (after_removal, after_addition):
+        assert "(flood AND" not in search  # the query is gone...
+        assert 'annotations:"search/flood"' in search  # ...but references still tagged by it are re-checked
+    assert "(drought)" in after_addition
+
+
+def test_older_state_file_rechecks_everything_once(make_runner: MakeRunner, recheck_calls: list, tmp_path: Path) -> None:
+    state = tmp_path / "old-state.sha256"
+    state.write_text("0123abcd\n")  # older format: a bare fingerprint, no labels
+
+    asyncio.run(make_runner(query_state_file=state)._recheck_if_query_set_changed())  # noqa: SLF001
+
+    assert recheck_calls[0][0] == "*"
+    saved = json.loads(state.read_text())
+    assert saved["labels"] == ["flood", "heat"]
+
+
+def test_older_state_file_with_same_queries_is_upgraded_without_recheck(make_runner: MakeRunner, recheck_calls: list, tmp_path: Path) -> None:
+    state = tmp_path / "old-state.sha256"
+    state.write_text(make_runner().fingerprint + "\n")
+
+    asyncio.run(make_runner(query_state_file=state)._recheck_if_query_set_changed())  # noqa: SLF001
+
+    assert recheck_calls == []
+    assert json.loads(state.read_text())["labels"] == ["flood", "heat"]
+
+
+def test_configured_recheck_search_is_used(make_runner: MakeRunner, recheck_calls: list) -> None:
+    asyncio.run(make_runner(recheck_search_query="publication_year:2020")._recheck_if_query_set_changed())  # noqa: SLF001
+    assert recheck_calls[0][0] == "publication_year:2020"
+
+
+# --- optional trigger narrowing -------------------------------------------------
+
+
+def test_automation_can_require_an_annotation(make_runner: MakeRunner) -> None:
+    query = make_runner(automation_required_annotation="inclusion:gami")._automation_query().query  # noqa: SLF001
+    new_text_on_tagged, tag_arrives = query["bool"]["should"]
+    new_text, reference_tagged = new_text_on_tagged["bool"]["filter"]
+    assert new_text["nested"]["path"] == "changeset.enhancements"
+    assert reference_tagged["nested"]["path"] == "reference.enhancements"
+    assert tag_arrives["nested"]["path"] == "changeset.enhancements"
+    conditions = tag_arrives["nested"]["query"]["nested"]["query"]["bool"]["filter"]
+    assert {"term": {"changeset.enhancements.content.annotations.scheme": "inclusion:gami"}} in conditions
+    assert {"term": {"changeset.enhancements.content.annotations.value": True}} in conditions
+    assert not any("label" in next(iter(c["term"])) for c in conditions)
+
+
+def test_required_annotation_can_name_a_label(make_runner: MakeRunner) -> None:
+    query = make_runner(automation_required_annotation="classifier:taxonomy:Outcomes/Food security")._automation_query().query  # noqa: SLF001
+    conditions = query["bool"]["should"][1]["nested"]["query"]["nested"]["query"]["bool"]["filter"]
+    assert {"term": {"changeset.enhancements.content.annotations.scheme": "classifier:taxonomy:Outcomes"}} in conditions
+    assert {"term": {"changeset.enhancements.content.annotations.label": "Food security"}} in conditions
+
+
+def test_required_annotation_cannot_be_the_robots_own(make_runner: MakeRunner) -> None:
+    with pytest.raises(ValueError, match="trigger itself"):
+        make_runner(automation_required_annotation="search/gami-inclusion")
 
 
 def test_refuses_to_start_without_state_file(make_runner: MakeRunner) -> None:

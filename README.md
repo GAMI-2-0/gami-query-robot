@@ -27,12 +27,18 @@ further down. GAMI does not use them.
   stops matching every query, the robot withdraws the record (tombstone).
   Unchanged references are skipped.
 - **Query changes are applied everywhere.** On start-up the robot compares the
-  current query set with the one it saw last (`QUERY_STATE_FILE`). If any query
-  was added, edited or removed, it asks the repository to re-send all references
-  (`RECHECK_SEARCH_QUERY`, default `*`). No manual backfill is needed.
-- **Trigger.** The robot registers an automation that fires on any new abstract
-  or bibliographic (title) enhancement. Its own annotations don't trigger it, so
-  it can't loop.
+  current query set with the one it saw last (`QUERY_STATE_FILE`, required). If
+  any query was added, edited or removed, it asks the repository to re-send only
+  the references the change can affect: those the repository's own search finds
+  for any current query, plus those carrying any tag this robot has ever written
+  (so tags of removed queries are cleaned up too). No manual backfill is needed.
+  `RECHECK_SEARCH_QUERY` overrides that search.
+- **Trigger.** The robot is triggered by a repository automation that fires on
+  any new abstract or bibliographic (title) enhancement. Its own annotations
+  don't trigger it, so it can't loop. On a repository shared with non-GAMI
+  content, set `AUTOMATION_REQUIRED_ANNOTATION` (e.g. a screener's
+  `inclusion:gami`) so only references carrying that tag trigger it, including
+  the moment the tag arrives.
 
 ## Running it
 
@@ -51,19 +57,30 @@ further down. GAMI does not use them.
    INTERVAL_SECONDS=10
    BATCH_SIZE=50
    ANNOTATION_SCHEME_QUERY=search
-   ANNOTATION_LABEL_QUERY=gami-inclusion
    ROBOT_NAME_QUERY=GAMI query robot
    ENHANCEMENT_VISIBILITY=public
    MAX_FAILURE_RATE_QUERY=0.5
    SEARCH_QUERIES_DIR=/app/.configs/queries
-   QUERY_STATE_FILE=/state/query-set.sha256
+   QUERY_STATE_FILE=/state/query-set.json
+   # Optional, for a repository shared with non-GAMI content:
+   # AUTOMATION_REQUIRED_ANNOTATION=inclusion:gami
    ```
 
-4. Start it with `./run-query-robot.sh`. The script builds the lightweight image
+4. Register the robot's automation with the repository. Print it with the
+   settings above (the output is the body for
+   `POST /enhancement-requests/automations/`):
+
+   ```bash
+   docker build -q -f Dockerfile.query -t gami-query-robot .
+   docker run --rm --env-file .env.gami-query -v "$PWD/.configs/queries:/app/.configs/queries:ro" \
+       gami-query-robot python -m app.query_set_automation
+   ```
+
+5. Start it with `./run-query-robot.sh`. The script builds the lightweight image
    (`Dockerfile.query`, with no ML dependencies) and runs it with the queries
    folder and a `state/` folder mounted. After editing a query, run
    `docker restart gami-query-robot`. The robot notices the change and
-   re-checks everything.
+   re-checks the references it can affect.
 
 Without Docker: `uv run --env-file .env.gami-query robot query`.
 
@@ -72,10 +89,11 @@ Without Docker: `uv run --env-file .env.gami-query robot query`.
 | File | Change |
 |---|---|
 | `app/robots/robot_00_query_set.py` | New: the query-set robot |
+| `app/query_set_automation.py` | New: prints the automation to register |
 | `app/util/lucene.py` | New: local evaluation of `query_string` queries |
 | `app/util/query_set.py` | New: loading, versioning and fingerprinting the query files |
 | `app/util/repository.py` | New `request_search_enhancement` (used for re-checks) |
-| `app/util/config.py` | New settings `SEARCH_QUERIES_DIR`, `QUERY_STATE_FILE`, `RECHECK_ON_QUERY_CHANGE`, `RECHECK_SEARCH_QUERY` |
+| `app/util/config.py` | New settings `SEARCH_QUERIES_DIR`, `QUERY_STATE_FILE`, `RECHECK_ON_QUERY_CHANGE`, `RECHECK_SEARCH_QUERY`, `AUTOMATION_REQUIRED_ANNOTATION` |
 | `app/__init__.py`, `app/robots/__init__.py` | Register the `robot query` command |
 | `Dockerfile.query`, `run-query-robot.sh` | Lightweight image and run script |
 | `pyproject.toml` | Adds `luqum` (Lucene query parser) |

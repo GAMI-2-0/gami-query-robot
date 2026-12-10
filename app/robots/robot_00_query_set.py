@@ -4,7 +4,10 @@ Query-set robot: evaluate a folder of named search queries against each referenc
 Unlike the IC1 query robots (`robot_00_query`), which rely on the repository's automation
 percolator to run the search, this robot evaluates the queries itself (title + abstract,
 Elasticsearch `query_string` semantics; see `app.util.lucene`). The automation query is a
-plain trigger: any new abstract or bibliographic (title) enhancement.
+plain trigger: any new abstract or bibliographic (title) enhancement. With
+`AUTOMATION_REQUIRED_ANNOTATION` set, only references carrying that annotation trigger it (plus
+the moment the annotation itself arrives). Register the automation printed by
+`python -m app.query_set_automation` with the repository.
 
 For each reference it keeps ONE annotation enhancement (one supersession chain) holding a
 BooleanAnnotation per query, each carrying the query's version in `data`:
@@ -23,14 +26,21 @@ Decision per reference:
     more than one live record                -> error
 
 On start-up the robot compares the query set's fingerprint with the one stored in
-`QUERY_STATE_FILE` (required unless `RECHECK_ON_QUERY_CHANGE=false`). If it changed (or on first run), it asks the repository to re-send all
-references (`RECHECK_SEARCH_QUERY`, default "*"), so additions, edits and removals of
-queries are applied everywhere without a manual backfill.
+`QUERY_STATE_FILE` (required unless `RECHECK_ON_QUERY_CHANGE=false`). If it changed (or on
+first run), it asks the repository to re-send the references that can be affected: those the
+repository's own search finds for any current query, plus those carrying any tag this robot
+has ever written (the state file remembers every label, so tags of removed queries are cleaned
+up too). References that match no query and carry no tag need no work, so they are not sent.
+`RECHECK_SEARCH_QUERY` overrides the search; an older plain-text state file (no label list)
+re-checks everything ("*") once.
 """
 
 import asyncio
+import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from functools import cached_property
+from pathlib import Path
 from typing import cast
 from uuid import UUID
 
@@ -54,6 +64,32 @@ from app.util.util import gather_dict
 type AnnotationKey = tuple[str, bool, str | None]
 
 
+@dataclass(frozen=True)
+class QueryState:
+    """What the robot remembers between starts."""
+
+    fingerprint: str
+    labels: frozenset[str] | None  # every label ever written; None = unknown (older state file)
+
+
+def read_query_state(path: Path) -> QueryState | None:
+    if not path.exists():
+        return None
+    text = path.read_text().strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = None
+    if not isinstance(data, dict):  # older format: just the fingerprint
+        return QueryState(fingerprint=text, labels=None)
+    return QueryState(fingerprint=data["fingerprint"], labels=frozenset(data.get("labels", [])))
+
+
+def write_query_state(path: Path, state: QueryState) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"fingerprint": state.fingerprint, "labels": sorted(state.labels or [])}, indent=2) + "\n")
+
+
 class EnhancementRunner(Runner):
     """Runner evaluating a set of named search queries (query-set robot)."""
 
@@ -66,6 +102,10 @@ class EnhancementRunner(Runner):
                 "Set RECHECK_ON_QUERY_CHANGE=false to run without automatic re-checks on purpose."
             )
             raise ValueError(msg)
+        required = self.settings.automation_required_annotation
+        if required and required.partition("/")[0] == self.settings.annotation_scheme_query:
+            msg = "AUTOMATION_REQUIRED_ANNOTATION must not use this robot's own annotation scheme: the robot would trigger itself."
+            raise ValueError(msg)
         self.queries: list[SearchQueryDefinition] = load_query_set(self.settings.search_queries_dir)
         self.fingerprint = query_set_fingerprint(self.queries)
         for query in self.queries:
@@ -76,15 +116,44 @@ class EnhancementRunner(Runner):
     def _automation_query(self) -> RobotAutomationIn:
         # Trigger on any new title or abstract; the robot evaluates the queries itself.
         # Annotation enhancements (incl. this robot's own) don't trigger, so no loop.
+        new_text = {
+            "nested": {
+                "path": "changeset.enhancements",
+                "query": {"terms": {"changeset.enhancements.content.enhancement_type": ["abstract", "bibliographic"]}},
+            },
+        }
+        required = self.settings.automation_required_annotation
+        if not required:
+            return RobotAutomationIn(robot_id=self.settings.robot_id, query=new_text)
+        # Narrowed: a new title/abstract on a reference carrying the required tag, or the tag itself
+        # arriving (e.g. a screener tags a reference whose abstract came earlier).
         return RobotAutomationIn(
             robot_id=self.settings.robot_id,
             query={
-                "nested": {
-                    "path": "changeset.enhancements",
-                    "query": {"terms": {"changeset.enhancements.content.enhancement_type": ["abstract", "bibliographic"]}},
+                "bool": {
+                    "should": [
+                        {"bool": {"filter": [new_text, self._has_annotation("reference", required)]}},
+                        self._has_annotation("changeset", required),
+                    ],
+                    "minimum_should_match": 1,
                 },
             },
         )
+
+    @staticmethod
+    def _has_annotation(side: str, required: str) -> dict:
+        """Percolator clause: `side` ("reference"/"changeset") has a true `<scheme>[/<label>]` annotation."""
+        scheme, _, label = required.partition("/")
+        field = f"{side}.enhancements.content.annotations"
+        conditions: list[dict] = [{"term": {f"{field}.scheme": scheme}}, {"term": {f"{field}.value": True}}]
+        if label:
+            conditions.append({"term": {f"{field}.label": label}})
+        return {
+            "nested": {
+                "path": f"{side}.enhancements",
+                "query": {"nested": {"path": field, "query": {"bool": {"filter": conditions}}}},
+            },
+        }
 
     @cached_property
     def enhancement_filter(self) -> dict[str, Callable[[Enhancement], bool]]:
@@ -99,7 +168,7 @@ class EnhancementRunner(Runner):
             "bibliographic": lambda e: isinstance(e.content, BibliographicMetadataEnhancement) and e.content.title is not None,
         }
 
-    # --- start-up: re-check everything when the query set changed ----------------
+    # --- start-up: re-check affected references when the query set changed --------
 
     async def start(self) -> None:
         await self._recheck_if_query_set_changed()
@@ -111,19 +180,35 @@ class EnhancementRunner(Runner):
             # Re-checks switched off on purpose (__init__ refuses a missing state file otherwise)
             self.logger.warning("Automatic re-checks are off: edited or removed queries will not update existing annotations.")
             return
-        previous = state_file.read_text().strip() if state_file.exists() else None
-        if previous == self.fingerprint:
+        previous = read_query_state(state_file)
+        current_labels = frozenset(query.label for query in self.queries)
+        known_labels = current_labels | (previous.labels or frozenset() if previous else frozenset())
+        if previous is not None and previous.fingerprint == self.fingerprint:
+            if previous.labels is None:  # upgrade an older state file in place
+                write_query_state(state_file, QueryState(self.fingerprint, known_labels))
             self.logger.info("Query set unchanged since last start.")
             return
         reason = "first start" if previous is None else "query set changed"
+        if self.settings.recheck_search_query:
+            search, scope = self.settings.recheck_search_query, "references selected by RECHECK_SEARCH_QUERY"
+        elif previous is not None and previous.labels is None:
+            search, scope = "*", "all references (older state file without a tag list)"
+        else:
+            search, scope = self._recheck_search(known_labels), "references matching a query or carrying one of this robot's tags"
         request_id = await asyncio.to_thread(
             self.repository.request_search_enhancement,
-            search_query=self.settings.recheck_search_query,
+            search_query=search,
             source=f"{self.settings.robot_name}:recheck:{self.fingerprint[:12]}",
         )
-        state_file.parent.mkdir(parents=True, exist_ok=True)
-        state_file.write_text(self.fingerprint + "\n")
-        self.logger.info(f"{reason.capitalize()}: requested a re-check of all references (search request {request_id}).")
+        write_query_state(state_file, QueryState(self.fingerprint, known_labels))
+        self.logger.info(f"{reason.capitalize()}: requested a re-check of {scope} (search request {request_id}).")
+
+    def _recheck_search(self, labels: frozenset[str]) -> str:
+        """Repository search for every reference a query-set change can affect."""
+        scheme = self.settings.annotation_scheme_query
+        parts = [f"({query.text.strip()})" for query in self.queries]
+        parts += [f'annotations:"{scheme}/{label}"' for label in sorted(labels)]
+        return " OR ".join(parts)
 
     # --- per reference -----------------------------------------------------------
 
