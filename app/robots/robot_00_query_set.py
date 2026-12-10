@@ -23,7 +23,7 @@ Decision per reference:
     more than one live record                -> error
 
 On start-up the robot compares the query set's fingerprint with the one stored in
-`QUERY_STATE_FILE`. If it changed (or on first run), it asks the repository to re-send all
+`QUERY_STATE_FILE` (required unless `RECHECK_ON_QUERY_CHANGE=false`). If it changed (or on first run), it asks the repository to re-send all
 references (`RECHECK_SEARCH_QUERY`, default "*"), so additions, edits and removals of
 queries are applied everywhere without a manual backfill.
 """
@@ -59,6 +59,13 @@ class EnhancementRunner(Runner):
 
     def __init__(self, name: str) -> None:
         super().__init__(name=name)
+        if self.settings.recheck_on_query_change and self.settings.query_state_file is None:
+            msg = (
+                "QUERY_STATE_FILE must be set: without it the robot cannot tell when queries are added, edited "
+                "or removed, so stale annotations would stay in the repository. "
+                "Set RECHECK_ON_QUERY_CHANGE=false to run without automatic re-checks on purpose."
+            )
+            raise ValueError(msg)
         self.queries: list[SearchQueryDefinition] = load_query_set(self.settings.search_queries_dir)
         self.fingerprint = query_set_fingerprint(self.queries)
         for query in self.queries:
@@ -100,10 +107,9 @@ class EnhancementRunner(Runner):
 
     async def _recheck_if_query_set_changed(self) -> None:
         state_file = self.settings.query_state_file
-        if not self.settings.recheck_on_query_change:
-            return
-        if state_file is None:
-            self.logger.warning("QUERY_STATE_FILE not set: cannot detect query changes, so no automatic re-check.")
+        if not self.settings.recheck_on_query_change or state_file is None:
+            # Re-checks switched off on purpose (__init__ refuses a missing state file otherwise)
+            self.logger.warning("Automatic re-checks are off: edited or removed queries will not update existing annotations.")
             return
         previous = state_file.read_text().strip() if state_file.exists() else None
         if previous == self.fingerprint:

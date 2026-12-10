@@ -33,8 +33,9 @@ def queries_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def make_runner(make_settings: MakeSettings, install_settings: InstallSettings, queries_dir: Path, fake_runner_dependencies: FakeRepository):  # noqa: ARG001
+def make_runner(make_settings: MakeSettings, install_settings: InstallSettings, queries_dir: Path, fake_runner_dependencies: FakeRepository, tmp_path: Path):  # noqa: ARG001
     def _make(**overrides: object) -> EnhancementRunner:
+        overrides.setdefault("query_state_file", tmp_path / "state" / "query-set.sha256")
         install_settings(make_settings(search_queries_dir=queries_dir, robot_name_query=ROBOT_NAME, **overrides))
         return EnhancementRunner(name="query")
 
@@ -204,6 +205,23 @@ def test_removed_query_is_dropped_from_record(
     assert _values(entry) == {"flood": False, "heat": True}
 
 
+def test_removing_the_only_matching_query_retracts_record(
+    make_runner: MakeRunner, fake_runner_dependencies: FakeRepository, make_reference: MakeReference, make_abstract: MakeAbstract
+) -> None:
+    runner = make_runner()
+    reference = make_reference()
+    abstract = make_abstract(reference.id, abstract="Drought early warning.")  # matches neither heat nor flood
+    versions = {q.label: q.version for q in runner.queries} | {"drought": "abc"}
+    record = _record(reference.id, {"drought": True, "flood": False, "heat": False}, versions, [abstract.id])
+    reference.enhancements = [abstract, record]
+    fake_runner_dependencies.queue_batch([reference])
+
+    [entry] = _run(runner, fake_runner_dependencies)
+
+    assert isinstance(entry.content, TombstoneEnhancement)
+    assert entry.supersedes == record.id
+
+
 def test_no_longer_matching_any_query_retracts_record(
     make_runner: MakeRunner, fake_runner_dependencies: FakeRepository, make_reference: MakeReference, make_abstract: MakeAbstract
 ) -> None:
@@ -274,6 +292,11 @@ def test_recheck_on_first_start_and_after_change_only(make_runner: MakeRunner, r
     assert len(recheck_calls) == 2  # query added
 
 
-def test_no_recheck_without_state_file(make_runner: MakeRunner, recheck_calls: list) -> None:
-    asyncio.run(make_runner()._recheck_if_query_set_changed())  # noqa: SLF001
+def test_refuses_to_start_without_state_file(make_runner: MakeRunner) -> None:
+    with pytest.raises(ValueError, match="QUERY_STATE_FILE must be set"):
+        make_runner(query_state_file=None)
+
+
+def test_rechecks_can_be_switched_off_on_purpose(make_runner: MakeRunner, recheck_calls: list) -> None:
+    asyncio.run(make_runner(query_state_file=None, recheck_on_query_change=False)._recheck_if_query_set_changed())  # noqa: SLF001
     assert recheck_calls == []
