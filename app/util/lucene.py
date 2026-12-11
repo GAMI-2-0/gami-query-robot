@@ -106,7 +106,11 @@ class LuceneQuery:
 
     def __init__(self, query: str) -> None:
         self.query = query
-        self.tree = parser.parse(query)
+        tree = parser.parse(query)
+        if tree is None:
+            msg = f"Could not parse search query: {query!r}"
+            raise ValueError(msg)
+        self.tree: Item = tree
         self._check_unambiguous(self.tree)
 
     @staticmethod

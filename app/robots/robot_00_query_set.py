@@ -37,15 +37,16 @@ re-checks everything ("*") once.
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from destiny_sdk.enhancements import (
     AbstractContentEnhancement,
+    Annotation,
     AnnotationEnhancement,
     BibliographicMetadataEnhancement,
     BooleanAnnotation,
@@ -141,11 +142,11 @@ class EnhancementRunner(Runner):
         )
 
     @staticmethod
-    def _has_annotation(side: str, required: str) -> dict:
+    def _has_annotation(side: str, required: str) -> dict[str, Any]:
         """Percolator clause: `side` ("reference"/"changeset") has a true `<scheme>[/<label>]` annotation."""
         scheme, _, label = required.partition("/")
         field = f"{side}.enhancements.content.annotations"
-        conditions: list[dict] = [{"term": {f"{field}.scheme": scheme}}, {"term": {f"{field}.value": True}}]
+        conditions: list[dict[str, Any]] = [{"term": {f"{field}.scheme": scheme}}, {"term": {f"{field}.value": True}}]
         if label:
             conditions.append({"term": {f"{field}.label": label}})
         return {
@@ -224,7 +225,7 @@ class EnhancementRunner(Runner):
         ]
 
     @staticmethod
-    def _keys(annotations: list) -> set[AnnotationKey]:
+    def _keys(annotations: Sequence[Annotation]) -> set[AnnotationKey]:
         return {(a.label, bool(a.value), (a.data or {}).get("query_version")) for a in annotations if isinstance(a, BooleanAnnotation)}
 
     def evaluate_reference(self, reference: Reference, results: ResultHandler) -> None:
@@ -240,7 +241,7 @@ class EnhancementRunner(Runner):
             return
         record = records[0] if records else None
 
-        derived_ids = sorted(cast("UUID", e.id) for key in ("abstract", "bibliographic") for e in existing.get(key, []) if e.id is not None)
+        derived_ids = sorted(e.id for key in ("abstract", "bibliographic") for e in existing.get(key, []) if e.id is not None)
         annotations = self._annotations_for(title, abstract)
 
         if not any(a.value for a in annotations):

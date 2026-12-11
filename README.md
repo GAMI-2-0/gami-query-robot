@@ -86,23 +86,25 @@ Without Docker: `uv run --env-file .env.gami-query robot query`.
 
 ## Code changes compared with upstream
 
-| File | Change |
-|---|---|
-| `app/robots/robot_00_query_set.py` | New: the query-set robot |
-| `app/query_set_automation.py` | New: prints the automation to register |
-| `app/util/lucene.py` | New: local evaluation of `query_string` queries |
-| `app/util/query_set.py` | New: loading, versioning and fingerprinting the query files |
-| `app/util/repository.py` | New `request_search_enhancement` (used for re-checks) |
-| `app/util/config.py` | New settings `SEARCH_QUERIES_DIR`, `QUERY_STATE_FILE`, `RECHECK_ON_QUERY_CHANGE`, `RECHECK_SEARCH_QUERY`, `AUTOMATION_REQUIRED_ANNOTATION` |
-| `app/__init__.py`, `app/robots/__init__.py` | Register the `robot query` command |
-| `Dockerfile.query`, `run-query-robot.sh` | Lightweight image and run script |
-| `pyproject.toml` | Adds `luqum` (Lucene query parser) |
-| `tests/test_lucene.py`, `tests/test_robot_00_query_set.py` | Tests |
-| `infra/`, `.github/workflows/deploy.yml` | Removed: DESTINY's own Azure deployment |
+| File                                                       | Change                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/robots/robot_00_query_set.py`                         | New: the query-set robot                                                                                                                   |
+| `app/query_set_automation.py`                              | New: prints the automation to register                                                                                                     |
+| `app/util/lucene.py`                                       | New: local evaluation of `query_string` queries                                                                                            |
+| `app/util/query_set.py`                                    | New: loading, versioning and fingerprinting the query files                                                                                |
+| `app/util/repository.py`                                   | New `request_search_enhancement` (used for re-checks)                                                                                      |
+| `app/util/config.py`                                       | New settings `SEARCH_QUERIES_DIR`, `QUERY_STATE_FILE`, `RECHECK_ON_QUERY_CHANGE`, `RECHECK_SEARCH_QUERY`, `AUTOMATION_REQUIRED_ANNOTATION` |
+| `app/__init__.py`, `app/robots/__init__.py`                | Register the `robot query` command                                                                                                         |
+| `Dockerfile.query`, `run-query-robot.sh`                   | Lightweight image and run script                                                                                                           |
+| `pyproject.toml`                                           | Adds `luqum` (Lucene query parser)                                                                                                         |
+| `tests/test_lucene.py`, `tests/test_robot_00_query_set.py` | Tests                                                                                                                                      |
+| `infra/`, `.github/workflows/deploy.yml`                   | Removed: DESTINY's own Azure deployment                                                                                                    |
 
 Run the tests with `uv run pytest tests/test_lucene.py tests/test_robot_00_query_set.py`.
 
 ---
+
+<!-- markdownlint-disable MD025 -- DESTINY's original README keeps its own title below -->
 
 # Inclusion robot for DESTinY's climate and health map (impact case 1)
 
